@@ -118,7 +118,7 @@ public class ProductController {
     public ResponseEntity<List<ProductResponse>> searchProducts(
             @RequestParam String q,
             @RequestParam(defaultValue = "10") int limit) {
-        limit = Math.min(limit, 50);
+        limit = Math.min(Math.max(limit, 1), 50);
         List<Product> products = productUseCase.searchProducts(q, limit);
         return ResponseEntity.ok(products.stream().map(productWebMapper::toResponse).toList());
     }

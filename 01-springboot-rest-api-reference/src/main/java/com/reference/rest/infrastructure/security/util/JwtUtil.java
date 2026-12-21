@@ -45,6 +45,7 @@ public class JwtUtil {
     private String buildToken(String subject, UUID userId, Map<String, Object> extraClaims, long expiryMs) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())   // iat/exp have 1 s precision: without a jti two tokens could be identical
                 .claims(extraClaims)
                 .subject(subject)
                 .claim("uid", userId.toString())

@@ -26,10 +26,14 @@ public interface ProductJpaRepository extends
 
     Page<ProductEntity> findByActive(boolean active, Pageable pageable);
 
+    /** CASTs give PostgreSQL a type for null parameters (it would otherwise assume bytea). */
     @Query("""
         SELECT p FROM ProductEntity p
         WHERE (:active IS NULL OR p.active = :active)
-          AND (:category IS NULL OR LOWER(p.category) = LOWER(:category))
+          AND (CAST(:category AS string) IS NULL OR LOWER(p.category) = LOWER(CAST(:category AS string)))
+          AND (CAST(:search AS string) IS NULL
+               OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(p.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
           AND (:minPrice IS NULL OR p.price >= :minPrice)
           AND (:maxPrice IS NULL OR p.price <= :maxPrice)
           AND (:inStock IS NULL OR (:inStock = true AND p.stockQuantity > 0)
@@ -38,6 +42,7 @@ public interface ProductJpaRepository extends
     Page<ProductEntity> findWithFilters(
             @Param("active") Boolean active,
             @Param("category") String category,
+            @Param("search") String search,
             @Param("minPrice") java.math.BigDecimal minPrice,
             @Param("maxPrice") java.math.BigDecimal maxPrice,
             @Param("inStock") Boolean inStock,

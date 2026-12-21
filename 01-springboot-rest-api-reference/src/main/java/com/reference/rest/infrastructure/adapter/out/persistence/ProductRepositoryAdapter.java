@@ -25,11 +25,11 @@ public class ProductRepositoryAdapter implements ProductRepository {
     }
 
     @Override
-    public Product save(Product p) { return mapper.toDomain(jpaRepo.save(mapper.toEntity(p))); }
+    public Product save(Product p) { return mapper.toDomain(jpaRepo.saveAndFlush(mapper.toEntity(p))); }
 
     @Override
     public List<Product> saveAll(List<Product> products) {
-        return jpaRepo.saveAll(products.stream().map(mapper::toEntity).toList())
+        return jpaRepo.saveAllAndFlush(products.stream().map(mapper::toEntity).toList())
             .stream().map(mapper::toDomain).toList();
     }
 
@@ -41,10 +41,12 @@ public class ProductRepositoryAdapter implements ProductRepository {
 
     @Override
     public Page<Product> findAll(ProductFilterRequest f, Pageable pageable) {
-        return jpaRepo.findWithFilters(f.getActive(), f.getCategory(),
+        return jpaRepo.findWithFilters(f.getActive(), f.getCategory(), blankToNull(f.getSearch()),
             f.getMinPrice(), f.getMaxPrice(), f.getInStock(), pageable)
             .map(mapper::toDomain);
     }
+
+    private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 
     @Override
     public List<Product> search(String query, int limit) {

@@ -144,4 +144,32 @@ class AuthIntegrationTest extends BaseIntegrationTest {
         }
         assertThat(last).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
+
+    @Test @Order(10)
+    void login_with_unknown_user_returns_401() {
+        assertThat(loginFrom("203.0.113.10", "nobody", "wrong", Map.class).getStatusCode())
+            .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test @Order(11)
+    void reusing_a_rotated_refresh_token_revokes_every_session() {
+        String first = loginFrom("203.0.113.11", "bob", "Bob@123!", AuthResponse.class).getBody().getRefreshToken();
+        String second = restTemplate.postForEntity("/api/v1/auth/refresh",
+            Map.of("refreshToken", first), AuthResponse.class).getBody().getRefreshToken();
+
+        ResponseEntity<Map> reuse = restTemplate.postForEntity("/api/v1/auth/refresh", Map.of("refreshToken", first), Map.class);
+        assertThat(reuse.getBody()).containsEntry("errorCode", "TOKEN_REUSE");
+
+        ResponseEntity<Map> successor = restTemplate.postForEntity("/api/v1/auth/refresh", Map.of("refreshToken", second), Map.class);
+        assertThat(successor.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    /** Each caller gets its own rate-limit bucket through X-Forwarded-For. */
+    private <T> ResponseEntity<T> loginFrom(String ip, String username, String password, Class<T> type) {
+        HttpHeaders h = new HttpHeaders();
+        h.setContentType(MediaType.APPLICATION_JSON);
+        h.set("X-Forwarded-For", ip);
+        return restTemplate.exchange("/api/v1/auth/login", HttpMethod.POST,
+            new HttpEntity<>(Map.of("username", username, "password", password), h), type);
+    }
 }

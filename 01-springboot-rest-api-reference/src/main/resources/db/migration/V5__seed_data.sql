@@ -63,7 +63,7 @@ SELECT
     'b1eebc99-9c0b-4ef8-bb6d-6bb9bd380b15',
     'viewer', 'viewer@reference.com',
     '$2a$10$0LYilfCW/AeOaqwFuNzHs.j15DyIPDLEuIDgiGbGVElPi2LOEMkZe',
-    'Dave', 'Viewer', true, false
+    'Dave', 'Viewer', false, false
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'viewer');
 
 -- ── Role assignments ───────────────────────────────────────────────────────
@@ -137,4 +137,4 @@ WHERE NOT EXISTS (SELECT 1 FROM products WHERE sku = 'MOUSE-001');
 -- alice      Alice@123!     USER      Standard user; used in tests
 -- bob        Bob@123!       USER      Standard user
 -- manager    Manager@123!   MANAGER   Product management access
--- viewer     Admin@123!     READONLY  Email unverified (tests activation)
+-- viewer     Admin@123!     READONLY  Inactive, e-mail unverified (login is refused)

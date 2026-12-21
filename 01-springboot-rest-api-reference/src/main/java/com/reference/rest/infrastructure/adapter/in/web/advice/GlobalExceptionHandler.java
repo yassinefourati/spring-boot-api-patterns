@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.lang.NonNull;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.*;
@@ -15,6 +16,7 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
@@ -158,6 +161,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             "Validation Failed", "One or more fields failed validation", req);
         p.setProperty("errors", fieldErrors);
         p.setProperty("errorCount", fieldErrors.size());
+        return ResponseEntity.badRequest().body(p);
+    }
+
+    /** Raised for validated list bodies (bulk create); fields are reported as {@code [index].field}. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+        HandlerMethodValidationException ex, HttpHeaders headers,
+        HttpStatusCode status, WebRequest req) {
+
+        Map<String, Object> errors = new LinkedHashMap<>();
+        ex.getAllValidationResults().forEach(result -> {
+            String index = result instanceof ParameterErrors pe && pe.getContainerIndex() != null
+                ? "[" + pe.getContainerIndex() + "]." : "";
+            result.getResolvableErrors().forEach(err -> errors.put(
+                err instanceof FieldError fe ? index + fe.getField() : result.getMethodParameter().getParameterName(),
+                err.getDefaultMessage()));
+        });
+
+        ProblemDetail p = problem(HttpStatus.BAD_REQUEST, BASE + "/validation-error",
+            "Validation Failed", "One or more fields failed validation", req);
+        p.setProperty("errors", errors);
+        p.setProperty("errorCount", errors.size());
         return ResponseEntity.badRequest().body(p);
     }
 

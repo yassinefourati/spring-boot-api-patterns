@@ -44,7 +44,7 @@ Wait until the log shows `Started ...Application`. Check it is alive:
 
 ```bash
 curl http://localhost:8081/actuator/health
-# {"status":"UP"}
+# {"status":"UP","groups":["liveness","readiness"]}
 ```
 
 Stop it with `Ctrl+C` (add `-d` to run it in the background, and `docker compose -f docker/docker-compose.yml down` to stop).
@@ -383,7 +383,7 @@ Product fields returned: `id`, `sku`, `name`, `description`, `price`, `stockQuan
 **Who**: public. `200` product · `404 not-found` (`resourceType`, `resourceId` in body) · `400` if `{id}` is not a UUID.
 
 #### `GET /api/v1/products/search?q=…&limit=10`
-**Who**: public. `q` required (`400 missing-parameter`), `limit` max 50. Returns a plain array (no paging).
+**Who**: public. `q` required (`400 missing-parameter`), `limit` clamped to 1–50. Returns a plain array (no paging).
 
 #### `POST /api/v1/products` — create
 **Who**: ADMIN or MANAGER.
@@ -419,7 +419,7 @@ Use cases: change price · rename · move category · hide from catalogue (`"act
 #### `POST /api/v1/products/bulk` — create many
 **Who**: ADMIN or MANAGER. Body: JSON array of create objects (max 100). `207 Multi-Status` with
 `{total, succeeded, failed, results}` · `422 BULK_LIMIT_EXCEEDED` if more than 100 items · `400` if any item breaks a
-field rule · `409` if a SKU already exists. The batch is one transaction: either every product is created or none.
+field rule (keys in `errors` carry the item index, e.g. `[1].sku`) · `409` if a SKU already exists. The batch is one transaction: either every product is created or none.
 
 #### `DELETE /api/v1/products/bulk` — delete many
 **Who**: ADMIN. Body: JSON array of ids. `204`.

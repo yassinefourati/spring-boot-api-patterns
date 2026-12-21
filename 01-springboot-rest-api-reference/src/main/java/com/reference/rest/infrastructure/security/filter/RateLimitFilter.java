@@ -59,7 +59,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(req, res);
             return;
         }
-        long retryAfter = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()));
+        long retryAfter = TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()) + 1;   // round up: retrying earlier would fail again
         res.setHeader("Retry-After", String.valueOf(retryAfter));
         res.setHeader("X-RateLimit-Retry-After-Seconds", String.valueOf(retryAfter));
         res.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());

@@ -46,6 +46,15 @@ class ProductIntegrationTest extends BaseIntegrationTest {
         assertThat(resp.getBody()).containsKey("content");
     }
 
+    @Test @Order(1)
+    void list_products_applies_filters() {
+        ResponseEntity<Map> resp = restTemplate.getForEntity(
+            "/api/v1/products?search=laptop&category=electronics&minPrice=1&maxPrice=99999&inStock=true&active=true", Map.class);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<Map<String, Object>> content = (List<Map<String, Object>>) resp.getBody().get("content");
+        assertThat(content).isNotEmpty().allSatisfy(p -> assertThat(p.get("sku").toString()).startsWith("LAPTOP"));
+    }
+
     @Test @Order(2)
     void create_product_requires_auth() {
         Map<String, Object> body = Map.of(
@@ -75,7 +84,7 @@ class ProductIntegrationTest extends BaseIntegrationTest {
         assertThat(resp.getHeaders().getLocation()).isNotNull();
         assertThat(resp.getBody().getSku()).isEqualTo("IT-TEST-001");
         assertThat(resp.getBody().getStockQuantity()).isEqualTo(25);
-        assertThat(resp.getBody().isInStock()).isTrue();
+        assertThat(resp.getBody().getInStock()).isTrue();
         assertThat(resp.getBody().getId()).isNotNull();
 
         createdProductId = resp.getBody().getId();
@@ -137,9 +146,23 @@ class ProductIntegrationTest extends BaseIntegrationTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(resp.getBody()).containsKey("errors");
-        Map<?, ?> errors = (Map<?, ?>) resp.getBody().get("errors");
+        Map<String, Object> errors = (Map<String, Object>) resp.getBody().get("errors");
         assertThat(errors).containsKey("sku");
         assertThat(errors).containsKey("price");
+    }
+
+    @Test @Order(7)
+    void bulk_create_reports_the_invalid_item() {
+        HttpHeaders h = adminRequest(null).getHeaders();
+        List<Map<String, Object>> items = List.of(
+            Map.of("sku", "BULK-1", "name", "Valid", "price", 1, "stockQuantity", 1),
+            Map.of("sku", "not valid", "name", "Invalid", "price", 1, "stockQuantity", 1));
+
+        ResponseEntity<Map> resp = restTemplate.exchange(
+            "/api/v1/products/bulk", HttpMethod.POST, new HttpEntity<>(items, h), Map.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat((Map<String, Object>) resp.getBody().get("errors")).containsOnlyKeys("[1].sku");
     }
 
     @Test @Order(8)
@@ -154,6 +177,7 @@ class ProductIntegrationTest extends BaseIntegrationTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resp.getBody().getPrice()).isEqualByComparingTo("59.99");
+        assertThat(resp.getBody().getVersion()).isEqualTo(1L);
         assertThat(resp.getBody().getSku()).isEqualTo("IT-TEST-001"); // unchanged
     }
 

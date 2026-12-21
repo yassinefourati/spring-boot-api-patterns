@@ -54,7 +54,7 @@ public class UserRepositoryAdapter implements UserRepository {
         entity.setUpdatedBy(user.getUpdatedBy());
         if (entity.getCreatedBy() == null) entity.setCreatedBy(user.getCreatedBy());
         entity.setRoles(resolveRoles(user.getRoles()));
-        return mapper.toDomain(jpaRepo.save(entity));
+        return mapper.toDomain(jpaRepo.saveAndFlush(entity));
     }
 
     private Set<RoleEntity> resolveRoles(Set<Role> roles) {

@@ -122,7 +122,9 @@ public class AuthService implements AuthUseCase {
 
     // ── Refresh-token rotation ───────────────────────────────────────────────
 
+    /** noRollbackFor: on reuse the revocation of all sessions must be committed although the call fails. */
     @Override
+    @Transactional(noRollbackFor = BusinessException.class)
     public AuthResponse refreshToken(RefreshTokenRequest request) {
         RefreshTokenEntity stored = refreshTokenRepo.findByToken(fingerprint(request.refreshToken()))
             .orElseThrow(() -> new BusinessException("TOKEN_NOT_FOUND", "Refresh token not recognised. Please log in again."));

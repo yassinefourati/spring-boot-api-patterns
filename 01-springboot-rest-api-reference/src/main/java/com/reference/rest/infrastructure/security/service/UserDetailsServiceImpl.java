@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
  * DisabledException / LockedException during authentication.
  */
 @Service
-@Transactional(readOnly = true)
+// noRollbackFor: this joins AuthService.login()'s transaction; an unknown user must not mark that one rollback-only
+@Transactional(readOnly = true, noRollbackFor = UsernameNotFoundException.class)
 public class UserDetailsServiceImpl implements UserDetailsService {
 
     private final UserJpaRepository userJpaRepository;
