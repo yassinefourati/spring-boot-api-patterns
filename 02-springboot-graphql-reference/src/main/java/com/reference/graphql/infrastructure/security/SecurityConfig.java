@@ -49,8 +49,11 @@ public class SecurityConfig {
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint(authHandlers).accessDeniedHandler(authHandlers))
             .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives(
-                "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-                + "style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'")))
+                // esm.sh serves GraphiQL and its editor workers
+                "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh; "
+                + "style-src 'self' 'unsafe-inline' https://esm.sh; font-src 'self' data: https://esm.sh; "
+                + "img-src 'self' data:; worker-src 'self' blob: https://esm.sh; "
+                + "connect-src 'self' ws: wss: https://esm.sh; frame-ancestors 'none'")))
             .addFilterBefore(new RateLimitFilter(loginPerMinute, apiPerMinute, trustXff), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new JwtAuthenticationFilter(jwtService, false), UsernamePasswordAuthenticationFilter.class)
             .build();

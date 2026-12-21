@@ -7,12 +7,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.graphql.client.WebSocketGraphQlClientInterceptor;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
+import org.springframework.graphql.test.tester.WebSocketGraphQlTester;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.web.reactive.socket.client.ReactorNettyWebSocketClient;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
@@ -97,5 +103,37 @@ class GraphqlIntegrationTest {
             .execute()
             .path("cancelOrder.status").entity(String.class).isEqualTo("CANCELLED")
             .path("cancelOrder.items[0].product.stock").entity(Integer.class).isEqualTo(5);
+    }
+
+    @Test
+    void order_created_subscription_delivers_nested_relations() {
+        HttpGraphQlTester alice = as("alice", "Alice@123!");
+        String customerId = alice.document("mutation { createCustomer(input: {name: \"Subscriber\", email: \"s-" + UUID.randomUUID() + "@x.com\"}) { id } }")
+            .execute().path("createCustomer.id").entity(String.class).get();
+        String productId = alice.document("{ products(size: 1, filter: {inStock: true}) { content { id } } }")
+            .execute().path("products.content[0].id").entity(String.class).get();
+        Map<?, ?> token = rest.postForObject("/api/v1/auth/token", Map.of("username", "alice", "password", "Alice@123!"), Map.class);
+
+        WebSocketGraphQlTester socket = WebSocketGraphQlTester
+            .builder("ws://localhost:" + port + "/graphql-ws", new ReactorNettyWebSocketClient())
+            .interceptor(new WebSocketGraphQlClientInterceptor() {
+                @Override
+                public Mono<Object> connectionInitPayload() {
+                    return Mono.just(Map.of("Authorization", "Bearer " + token.get("accessToken")));
+                }
+            }).build();
+        try {
+            StepVerifier.create(socket.document("subscription { orderCreated { status customer { name } items { quantity } } }")
+                    .executeSubscription().toFlux())
+                .thenAwait(Duration.ofSeconds(1))   // let the subscription reach the server
+                .then(() -> alice.document("mutation($c: UUID!, $p: UUID!) { createOrder(input: {customerId: $c, items: [{productId: $p, quantity: 1}]}) { id } }")
+                    .variable("c", customerId).variable("p", productId).executeAndVerify())
+                .assertNext(r -> r.path("orderCreated.customer.name").entity(String.class).isEqualTo("Subscriber")
+                    .path("orderCreated.items[0].quantity").entity(Integer.class).isEqualTo(1))
+                .thenCancel()
+                .verify(Duration.ofSeconds(10));
+        } finally {
+            socket.stop().block();
+        }
     }
 }
