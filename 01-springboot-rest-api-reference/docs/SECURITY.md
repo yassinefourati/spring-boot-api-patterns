@@ -9,6 +9,7 @@ Unlike projects 02–10 (simple token endpoint), this service owns its users:
 | Login | `POST /api/v1/auth/login` with username **or** e-mail; BCrypt (cost 12) |
 | Tokens | Access 15 min (JWT, roles inside), refresh 7 days (single use; only its SHA-256 fingerprint is stored, as for reset and verification tokens) |
 | Rotation | Every refresh returns a new refresh token; the previous one is revoked |
+| Separate use | Tokens carry a `type` claim; the API accepts only `access`, so a refresh token cannot be used as a bearer token |
 | Reuse detection | A revoked refresh token presented again revokes all of the user's tokens |
 | Lockout | 5 wrong passwords → locked 15 minutes (401 with Problem Details type `…/account-locked`) |
 | Password reset | Single-use token, 30 minutes, previous unused tokens invalidated; same response for unknown e-mails |

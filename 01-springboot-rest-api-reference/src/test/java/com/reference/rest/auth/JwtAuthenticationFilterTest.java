@@ -43,7 +43,7 @@ class JwtAuthenticationFilterTest {
         UserDetails user = User.withUsername("alice").password("x").authorities("ROLE_USER").build();
         when(jwtUtil.extractUsername("good")).thenReturn("alice");
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(user);
-        when(jwtUtil.isTokenValid("good", user)).thenReturn(true);
+        when(jwtUtil.isAccessTokenValid("good", user)).thenReturn(true);
         MockHttpServletRequest req = new MockHttpServletRequest();
         req.addHeader("Authorization", "Bearer good");
         MockHttpServletResponse res = new MockHttpServletResponse();

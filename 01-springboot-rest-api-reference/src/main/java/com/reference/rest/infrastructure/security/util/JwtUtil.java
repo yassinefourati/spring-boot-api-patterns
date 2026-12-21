@@ -21,6 +21,10 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
+    private static final String TYPE_CLAIM = "type";
+    private static final String ACCESS     = "access";
+    private static final String REFRESH    = "refresh";
+
     private final SecretKey signingKey;
     private final long expirationMs;
     private final long refreshExpirationMs;
@@ -35,19 +39,20 @@ public class JwtUtil {
     }
 
     public String generateAccessToken(UserDetails userDetails, UUID userId, Map<String, Object> extraClaims) {
-        return buildToken(userDetails.getUsername(), userId, extraClaims, expirationMs);
+        return buildToken(userDetails.getUsername(), userId, ACCESS, extraClaims, expirationMs);
     }
 
     public String generateRefreshToken(UserDetails userDetails, UUID userId) {
-        return buildToken(userDetails.getUsername(), userId, Map.of("type", "refresh"), refreshExpirationMs);
+        return buildToken(userDetails.getUsername(), userId, REFRESH, Map.of(), refreshExpirationMs);
     }
 
-    private String buildToken(String subject, UUID userId, Map<String, Object> extraClaims, long expiryMs) {
+    private String buildToken(String subject, UUID userId, String type, Map<String, Object> extraClaims, long expiryMs) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())   // iat/exp have 1 s precision: without a jti two tokens could be identical
                 .claims(extraClaims)
                 .subject(subject)
+                .claim(TYPE_CLAIM, type)
                 .claim("uid", userId.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expiryMs)))
@@ -55,10 +60,12 @@ public class JwtUtil {
                 .compact();
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
+    /** True only for an access token: a refresh token must not open the API, it is only good for /auth/refresh. */
+    public boolean isAccessTokenValid(String token, UserDetails userDetails) {
         try {
             String username = extractUsername(token);
-            return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+            String type = extractClaim(token, claims -> claims.get(TYPE_CLAIM, String.class));
+            return ACCESS.equals(type) && username.equals(userDetails.getUsername()) && !isTokenExpired(token);
         } catch (JwtException e) {
             log.warn("Invalid JWT token: {}", e.getMessage());
             return false;

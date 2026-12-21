@@ -82,6 +82,17 @@ class AuthIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test @Order(5)
+    void refresh_token_is_not_accepted_as_access_token() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(refreshToken);
+
+        ResponseEntity<Map> resp = restTemplate.exchange(
+            "/api/v1/users/me", HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test @Order(5)
     void protected_endpoint_with_valid_token_succeeds() {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(accessToken);

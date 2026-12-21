@@ -76,7 +76,7 @@ Response `200`:
 
 - `accessToken` (15 minutes) goes in every request: `-H "Authorization: Bearer <accessToken>"`.
 - `refreshToken` (7 days) gets you a new pair without typing the password again (see *Refresh*). Each refresh token
-  works **once**.
+  works **once**, and only for *Refresh* and *Logout*: sent as `Authorization: Bearer` it gets `401`.
 
 Save them in variables:
 
@@ -502,7 +502,7 @@ Entity types in the audit log: `Product`, `User`. Secrets (password hashes, toke
 | 400 | `validation-error` | One or more fields break a rule; see `errors` |
 | 400 | `malformed-request` | Body is not valid JSON or has a wrong type (e.g. text for a number) |
 | 400 | `missing-parameter`, `invalid-parameter` | Query parameter missing / wrong type (e.g. id not a UUID) |
-| 401 | `unauthorized` | No token or invalid/expired token |
+| 401 | `unauthorized` | No token, invalid/expired token, or a refresh token sent as access token |
 | 401 | `authentication-failed`, `account-locked`, `account-disabled` | Login problems |
 | 403 | `forbidden` | Your role cannot do this |
 | 404 | `not-found`, `route-not-found` | Unknown id / unknown URL |

@@ -80,7 +80,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-            if (!jwtUtil.isTokenValid(jwt, userDetails)) {
+            if (!jwtUtil.isAccessTokenValid(jwt, userDetails)) {
                 log.debug("JWT token invalid for user: {}", username);
                 return;
             }
