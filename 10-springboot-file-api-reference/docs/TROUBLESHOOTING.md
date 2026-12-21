@@ -4,8 +4,8 @@
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Startup fails with `Unable to execute HTTP request: Connect to localhost:9000` | MinIO not running | `docker compose -f docker/docker-compose.yml up -d minio` |
-| Presigned URL works inside Docker but not from the browser | URL signed for `minio:9000` | Set `S3_PUBLIC_ENDPOINT=http://localhost:9000` |
+| Startup fails with `Unable to execute HTTP request: Connect to localhost:9000` | RustFS not running | `docker compose -f docker/docker-compose.yml up -d rustfs` |
+| Presigned URL works inside Docker but not from the browser | URL signed for `rustfs:9000` | Set `S3_PUBLIC_ENDPOINT=http://localhost:9000` |
 | `415` for a file with the right extension | The content is something else (Tika looks at bytes) | Check `file --mime-type`; extend the allow-list if it is legitimate |
 | `413` | Over `MAX_FILE_SIZE` | Raise it, or use the direct (presigned) upload |
 | `503 Virus scanner unavailable` | ClamAV down/unreachable with fail-closed | Start ClamAV (first start downloads signatures, ~1 min) |

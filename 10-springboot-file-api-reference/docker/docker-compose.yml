@@ -1,7 +1,7 @@
 # Standalone stack for this project: `docker compose -f docker/docker-compose.yml up --build`
 # App: http://localhost:8090  ·  Swagger: http://localhost:8090/swagger-ui.html
 # To run the app from your IDE instead, start only the dependencies:
-#   docker compose -f docker/docker-compose.yml up postgres minio
+#   docker compose -f docker/docker-compose.yml up postgres rustfs
 name: ref-file-api
 services:
   app:
@@ -13,11 +13,11 @@ services:
       DB_USERNAME: "postgres"
       DB_PASSWORD: "postgres"
       JWT_SECRET: "${JWT_SECRET:-3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b}"
-      S3_ENDPOINT: "http://minio:9000"
+      S3_ENDPOINT: "http://rustfs:9000"
       S3_PUBLIC_ENDPOINT: "http://localhost:9000"
     depends_on:
       postgres: {condition: service_healthy}
-      minio: {condition: service_healthy}
+      rustfs: {condition: service_healthy}
     restart: unless-stopped
 
   postgres:
@@ -33,19 +33,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-  minio:
-    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
-    command: server /data --console-address ":9001"
+  # S3-compatible storage; replaces MinIO, whose images were removed from Docker Hub
+  rustfs:
+    image: rustfs/rustfs:1.1.0
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
     ports: ["9000:9000", "9001:9001"]
-    volumes: [miniodata:/data]
+    volumes: [rustfsdata:/data]
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
       interval: 5s
       retries: 20
 
 volumes:
   pgdata:
-  miniodata:
+  rustfsdata:

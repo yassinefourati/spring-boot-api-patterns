@@ -14,6 +14,12 @@ version: '3.8'
 
 services:
 
+  # ── RustFS (defined in docker-compose.infra.yml) — push metrics to Prometheus ──
+  rustfs:
+    environment:
+      RUSTFS_OBS_METRIC_ENDPOINT: http://prometheus:9090/api/v1/otlp/v1/metrics
+      RUSTFS_OBS_METER_INTERVAL: "15"
+
   # ── Prometheus ──────────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.51.2
@@ -23,6 +29,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=7d
       - --web.enable-lifecycle
+      - --enable-feature=otlp-write-receiver   # RustFS pushes its metrics
       - --web.console.libraries=/etc/prometheus/console_libraries
       - --web.console.templates=/etc/prometheus/consoles
     ports:

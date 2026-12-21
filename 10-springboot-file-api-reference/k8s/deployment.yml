@@ -1,5 +1,5 @@
 # Kubernetes manifests for ref-file-api. Apply with: kubectl apply -f k8s/deployment.yml
-# Dependencies (PostgreSQL, minio) are expected as services in the same namespace.
+# Dependencies (PostgreSQL, rustfs) are expected as services in the same namespace.
 # Replace every CHANGE_ME (or better: create the Secret from a vault / sealed-secrets, and delete it from this file).
 apiVersion: v1
 kind: ConfigMap
@@ -11,7 +11,7 @@ data:
   DB_NAME: "fileapi_ref"
   SPRING_PROFILES_ACTIVE: "prod"
   TRUST_FORWARDED_HEADER: "true"
-  S3_ENDPOINT: "http://minio:9000"
+  S3_ENDPOINT: "http://rustfs:9000"
   S3_CREATE_BUCKET: "false"
 ---
 apiVersion: v1

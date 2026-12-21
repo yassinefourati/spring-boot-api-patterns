@@ -11,11 +11,11 @@ docker compose -f docker/docker-compose.yml up --build
 **App from your IDE / Maven, dependencies in Docker** (hot reload with DevTools):
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d postgres minio
+docker compose -f docker/docker-compose.yml up -d postgres rustfs
 mvn spring-boot:run
 ```
 
-**Shared infrastructure for all ten projects** (one PostgreSQL with every database, plus Kafka, RabbitMQ, MinIO, Redis, Jaeger) from the repository root:
+**Shared infrastructure for all ten projects** (one PostgreSQL with every database, plus Kafka, RabbitMQ, RustFS, Redis, Jaeger) from the repository root:
 
 ```bash
 make infra-up          # docker-compose.infra.yml
@@ -79,11 +79,11 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OTLP_TRACING_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
 | `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON |
-| `FILE_STORAGE_PROVIDER` | `minio` | `minio`, `s3`, `azure`, `local` |
+| `FILE_STORAGE_PROVIDER` | `minio` | `minio` (any S3-compatible server, e.g. RustFS), `s3`, `azure`, `local` |
 | `S3_ENDPOINT` / `S3_PUBLIC_ENDPOINT` | `http://localhost:9000` / — | API endpoint, and the host clients use in presigned URLs |
 | `S3_BUCKET` / `S3_REGION` | `file-api-uploads` / `us-east-1` | Bucket |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `minioadmin` | Empty → AWS default credential chain |
-| `S3_PATH_STYLE` / `S3_CREATE_BUCKET` | `true` / `true` | MinIO needs path style |
+| `S3_PATH_STYLE` / `S3_CREATE_BUCKET` | `true` / `true` | RustFS and MinIO need path style |
 | `AZURE_STORAGE_CONNECTION_STRING` / `AZURE_STORAGE_CONTAINER` | — / `file-api-uploads` | Azure Blob |
 | `LOCAL_STORAGE_DIR` | `./data/files` | Local disk |
 | `MAX_FILE_SIZE` / `MAX_REQUEST_SIZE` | `100MB` / `101MB` | Multipart limits |

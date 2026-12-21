@@ -1,6 +1,6 @@
 # Architecture — File API
 
-Secure uploads and downloads on MinIO, S3, Azure Blob or local disk: type detection, virus scanning, versioning, thumbnails, ranges and presigned URLs.
+Secure uploads and downloads on RustFS, S3, Azure Blob or local disk: type detection, virus scanning, versioning, thumbnails, ranges and presigned URLs.
 
 ## Components
 
@@ -13,7 +13,7 @@ flowchart LR
   FS --> AV[VirusScanner<br/>ClamAV INSTREAM]
   FS --> TH[ThumbnailGenerator]
   FS --> ST[FileStoragePort]
-  ST --> M[(MinIO / S3)] & AZ[(Azure Blob)] & LO[(Local disk)]
+  ST --> M[(RustFS / S3)] & AZ[(Azure Blob)] & LO[(Local disk)]
   FS --> DB[(file_metadata, file_access_log, pending_uploads)]
   C -. presigned PUT/GET .-> M
 ```
@@ -55,7 +55,7 @@ sequenceDiagram
 - **Never trust the client's file name or Content-Type**: keys are generated, names are sanitised and only used for `Content-Disposition`, types are sniffed from the bytes.
 - **Spool to disk** instead of `getBytes()`: memory stays flat whatever the upload size.
 - **Fail closed** when the virus scanner is down (configurable), because accepting unscanned files is a security decision.
-- **Storage behind a port**: the same code runs on MinIO, S3, Azure or disk; MinIO and S3 share one adapter.
+- **Storage behind a port**: the same code runs on RustFS, S3, Azure or disk; RustFS and S3 share one adapter.
 - **Presigned uploads** keep large transfers off the application servers, but the file only becomes visible after `/complete` re-runs every check.
 
 ## Data

@@ -1,6 +1,6 @@
 # ============================================================
 #  Prometheus config — scrapes all 10 Spring Boot apps
-#  + Kafka JMX, RabbitMQ, and MinIO metrics
+#  + Kafka JMX, RabbitMQ, and RustFS metrics
 # ============================================================
 
 global:
@@ -49,12 +49,7 @@ scrape_configs:
       - targets: ['rabbitmq:15692']
         labels: { component: 'rabbitmq' }
 
-  # ── MinIO metrics ────────────────────────────────────────────────────────
-  - job_name: 'minio'
-    metrics_path: /minio/v2/metrics/cluster
-    static_configs:
-      - targets: ['minio:9000']
-        labels: { component: 'minio' }
+  # RustFS (project 10) has no scrape endpoint: it pushes its metrics here over OTLP, see docker-compose.monitoring.yml
 
   # ── Prometheus self-metrics ──────────────────────────────────────────────
   - job_name: 'prometheus'

@@ -42,22 +42,21 @@ class FileApiIntegrationTest {
     @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    static GenericContainer<?> minio = new GenericContainer<>("minio/minio:RELEASE.2024-05-10T01-41-38Z")
-        .withCommand("server", "/data")
-        .withEnv("MINIO_ROOT_USER", "minioadmin")
-        .withEnv("MINIO_ROOT_PASSWORD", "minioadmin")
+    static GenericContainer<?> rustfs = new GenericContainer<>("rustfs/rustfs:1.1.0")
+        .withEnv("RUSTFS_ACCESS_KEY", "minioadmin")
+        .withEnv("RUSTFS_SECRET_KEY", "minioadmin")
         .withExposedPorts(9000)
-        .waitingFor(Wait.forHttp("/minio/health/live").forPort(9000));
+        .waitingFor(Wait.forHttp("/health").forPort(9000));
 
     @DynamicPropertySource
     static void storage(DynamicPropertyRegistry r) {
         r.add("app.files.storage.provider", () -> "minio");
-        r.add("app.files.storage.s3.endpoint", () -> "http://" + minio.getHost() + ":" + minio.getMappedPort(9000));
+        r.add("app.files.storage.s3.endpoint", () -> "http://" + rustfs.getHost() + ":" + rustfs.getMappedPort(9000));
         r.add("app.files.storage.s3.bucket", () -> "test-files");
     }
 
     // Started once and left to Testcontainers to remove at JVM exit, so they outlive the Spring context
-    static { Startables.deepStart(postgres, minio).join(); }
+    static { Startables.deepStart(postgres, rustfs).join(); }
 
     @Autowired TestRestTemplate rest;
     private final HttpClient http = HttpClient.newHttpClient();

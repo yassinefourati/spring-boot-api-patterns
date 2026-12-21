@@ -19,7 +19,7 @@ Open [`docs/index.html`](docs/index.html) in a browser for a hub page with links
 | 07 | [Webhooks](07-springboot-webhook-reference) | Signed outgoing webhooks with retries and DLQ; verified, idempotent GitHub/Stripe/partner receivers; SSRF protection | 8087 |
 | 08 | [Kafka](08-springboot-kafka-reference) | Transactional outbox, idempotent consumers, retries, DLT + replay, event versioning | 8088 |
 | 09 | [RabbitMQ](09-springboot-rabbitmq-reference) | Direct/topic/fanout/headers, RPC, publisher confirms, TTL retries, parking lot | 8089 |
-| 10 | [File API](10-springboot-file-api-reference) | MinIO/S3/Azure/local storage, type detection, ClamAV, versions, thumbnails, ranges, presigned URLs | 8090 |
+| 10 | [File API](10-springboot-file-api-reference) | RustFS/S3/Azure/local storage, type detection, ClamAV, versions, thumbnails, ranges, presigned URLs | 8090 |
 
 Every project folder contains a **`USER_GUIDE.md`** — a step-by-step guide anyone can follow (getting a token,
 reading responses, real scenarios) plus a complete reference of every endpoint, input rule, response and error —
@@ -62,7 +62,7 @@ cd 08-springboot-kafka-reference
 docker compose -f docker/docker-compose.yml up --build
 
 # Or: shared infrastructure for all projects + run one from source with hot reload
-make infra-up              # PostgreSQL (all 10 databases), Redis, Kafka + UI, RabbitMQ, MinIO, Jaeger, pgAdmin
+make infra-up              # PostgreSQL (all 10 databases), Redis, Kafka + UI, RabbitMQ, RustFS, Jaeger, pgAdmin
 make dev PROJECT=8
 
 # Monitoring (Prometheus, Grafana dashboards, Alertmanager rules)
@@ -88,7 +88,7 @@ make monitoring-up
 | pgAdmin | http://localhost:5050 (admin@example.com / admin) |
 | Kafka / Kafka UI | localhost:9092 / http://localhost:8080 |
 | RabbitMQ | localhost:5672 / http://localhost:15672 (guest / guest) |
-| MinIO | localhost:9000 / console http://localhost:9001 (minioadmin / minioadmin) |
+| RustFS (S3 storage) | localhost:9000 / console http://localhost:9001/rustfs/console/ (minioadmin / minioadmin) |
 | Redis | localhost:6379 |
 | Jaeger | http://localhost:16686 (OTLP on 4318) |
 | Prometheus / Grafana / Alertmanager | http://localhost:9090 / http://localhost:3000 (admin / admin) / http://localhost:9093 |

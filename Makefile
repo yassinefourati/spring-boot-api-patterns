@@ -79,7 +79,7 @@ clean:
 infra-up:
 	docker compose -f docker-compose.infra.yml up -d
 	@echo "PostgreSQL :5432 · Redis :6379 · Kafka :9092 · Kafka UI http://localhost:8080"
-	@echo "RabbitMQ http://localhost:15672 · MinIO http://localhost:9001 · Jaeger http://localhost:16686 · pgAdmin http://localhost:5050"
+	@echo "RabbitMQ http://localhost:15672 · RustFS http://localhost:9001/rustfs/console/ · Jaeger http://localhost:16686 · pgAdmin http://localhost:5050"
 
 infra-down:
 	docker compose -f docker-compose.infra.yml down

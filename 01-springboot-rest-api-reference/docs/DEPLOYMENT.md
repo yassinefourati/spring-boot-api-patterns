@@ -15,7 +15,7 @@ docker compose -f docker/docker-compose.yml up -d postgres redis
 mvn spring-boot:run
 ```
 
-**Shared infrastructure for all ten projects** (one PostgreSQL with every database, plus Kafka, RabbitMQ, MinIO, Redis, Jaeger) from the repository root:
+**Shared infrastructure for all ten projects** (one PostgreSQL with every database, plus Kafka, RabbitMQ, RustFS, Redis, Jaeger) from the repository root:
 
 ```bash
 make infra-up          # docker-compose.infra.yml

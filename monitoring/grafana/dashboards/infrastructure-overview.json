@@ -5,7 +5,7 @@
   "schemaVersion": 39,
   "refresh": "30s",
   "time": { "from": "now-1h", "to": "now" },
-  "tags": ["infrastructure", "kafka", "rabbitmq", "minio"],
+  "tags": ["infrastructure", "kafka", "rabbitmq", "rustfs"],
   "panels": [
     {
       "id": 1, "type": "row",
@@ -91,29 +91,29 @@
     },
     {
       "id": 13, "type": "row",
-      "title": "🪣 MinIO Object Storage",
+      "title": "🪣 RustFS Object Storage",
       "gridPos": { "x": 0, "y": 35, "w": 24, "h": 1 }
     },
     {
       "id": 14, "type": "stat",
       "title": "Total Objects",
       "gridPos": { "x": 0, "y": 36, "w": 4, "h": 4 },
-      "targets": [{ "expr": "minio_bucket_objects_count", "legendFormat": "objects" }],
+      "targets": [{ "expr": "rustfs_cluster_usage_objects_count", "legendFormat": "objects" }],
       "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"blue","value":0}] } } }
     },
     {
       "id": 15, "type": "stat",
       "title": "Storage Used (GB)",
       "gridPos": { "x": 4, "y": 36, "w": 4, "h": 4 },
-      "targets": [{ "expr": "sum(minio_bucket_usage_object_total) / 1073741824", "legendFormat": "GB used" }],
+      "targets": [{ "expr": "sum(rustfs_cluster_usage_objects_total_bytes) / 1073741824", "legendFormat": "GB used" }],
       "fieldConfig": { "defaults": { "unit": "GB", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":10},{"color":"red","value":50}] } } }
     },
     {
       "id": 16, "type": "timeseries",
-      "title": "MinIO API Requests/s",
+      "title": "RustFS API Requests/s",
       "gridPos": { "x": 0, "y": 40, "w": 12, "h": 8 },
       "targets": [
-        { "expr": "rate(minio_s3_requests_total{api=~\"PutObject|GetObject\"}[5m])", "legendFormat": "{{api}}/s" }
+        { "expr": "sum by (op) (rate(rustfs_s3_http_requests_total{op=~\"s3:(Put|Get)Object\"}[5m]))", "legendFormat": "{{op}}/s" }
       ]
     }
   ]

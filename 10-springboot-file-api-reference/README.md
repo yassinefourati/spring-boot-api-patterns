@@ -1,6 +1,6 @@
 # 10 · File API
 
-Secure uploads and downloads on MinIO, S3, Azure Blob or local disk: type detection, virus scanning, versioning, thumbnails, ranges and presigned URLs.
+Secure uploads and downloads on RustFS, S3, Azure Blob or local disk: type detection, virus scanning, versioning, thumbnails, ranges and presigned URLs.
 
 Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.3, PostgreSQL + Flyway,
 JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontainers, Docker and Kubernetes.
@@ -8,7 +8,7 @@ JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontai
 ## What it shows
 
 - **Upload pipeline**: stream to a temp file while computing SHA-256 → size check → **type detected from the bytes** (Apache Tika) → allow-list → **ClamAV scan** → store under an app-generated key → **thumbnail** for JPEG/PNG/GIF → metadata row → access log. Storage writes are rolled back if the database insert fails
-- **Storage providers** switched by configuration: `minio` (default), `s3`, `azure`, `local`
+- **Storage providers** switched by configuration: `minio` (default; any S3-compatible server, here RustFS), `s3`, `azure`, `local`
 - **Versioning**: new versions keep the file id; download any version
 - **Downloads** with `ETag` / `If-None-Match` (304) and single **byte ranges** (206/416); RFC 5987 file names
 - **Preview** only for safe types (images, PDF, plain text) with a sandboxing CSP; SVG/HTML are never accepted
@@ -19,13 +19,13 @@ JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontai
 ## Quick start
 
 ```bash
-docker compose -f docker/docker-compose.yml up --build      # app + postgres + minio
+docker compose -f docker/docker-compose.yml up --build      # app + postgres + rustfs
 ```
 
 | What | URL |
 |---|---|
 | API + Swagger | http://localhost:8090/swagger-ui.html |
-| MinIO console | http://localhost:9001 (minioadmin / minioadmin) |
+| RustFS console | http://localhost:9001/rustfs/console/ (minioadmin / minioadmin) |
 
 Get a token with `POST /api/v1/auth/token`, then send `Authorization: Bearer <token>`.
 
@@ -95,7 +95,7 @@ mvn test      # unit tests
 mvn verify    # + integration tests, needs Docker
 ```
 
-Unit: ClamAV INSTREAM protocol against a fake clamd, range parsing, file name/tag policy, Content-Disposition. Integration (Testcontainers PostgreSQL + MinIO): upload/download/ETag/ranges/verify, thumbnails and preview, type detection, versions, ownership, presigned download and direct upload.
+Unit: ClamAV INSTREAM protocol against a fake clamd, range parsing, file name/tag policy, Content-Disposition. Integration (Testcontainers PostgreSQL + RustFS): upload/download/ETag/ranges/verify, thumbnails and preview, type detection, versions, ownership, presigned download and direct upload.
 
 ## More documentation
 

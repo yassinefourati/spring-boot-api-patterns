@@ -20,7 +20,7 @@ import java.time.Duration;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-/** AWS S3 and anything S3-compatible (MinIO, Ceph, Wasabi, R2…). One adapter, different endpoint. */
+/** AWS S3 and anything S3-compatible (RustFS, MinIO, Ceph, Wasabi, R2…). One adapter, different endpoint. */
 public class S3CompatibleStorage implements FileStoragePort {
 
     private static final Logger log = LoggerFactory.getLogger(S3CompatibleStorage.class);
@@ -42,7 +42,7 @@ public class S3CompatibleStorage implements FileStoragePort {
         if (cfg.endpoint() != null && !cfg.endpoint().isBlank()) client.endpointOverride(URI.create(cfg.endpoint()));
         this.s3 = client.build();
 
-        // Presigned URLs must use the host the CLIENT can reach (e.g. localhost:9000 rather than minio:9000 inside Docker)
+        // Presigned URLs must use the host the CLIENT can reach (e.g. localhost:9000 rather than rustfs:9000 inside Docker)
         String presignEndpoint = cfg.publicEndpoint() != null && !cfg.publicEndpoint().isBlank() ? cfg.publicEndpoint() : cfg.endpoint();
         var p = S3Presigner.builder().region(Region.of(cfg.region())).credentialsProvider(credentials).serviceConfiguration(s3cfg);
         if (presignEndpoint != null && !presignEndpoint.isBlank()) p.endpointOverride(URI.create(presignEndpoint));

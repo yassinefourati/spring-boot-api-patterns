@@ -1,6 +1,6 @@
 # User guide — 10 · File API
 
-Upload, download, preview, version and share files. Files are checked (real type, viruses), stored in object storage (MinIO by default; S3, Azure or local disk by configuration), and each user only sees their own.
+Upload, download, preview, version and share files. Files are checked (real type, viruses), stored in object storage (RustFS, an S3-compatible server, by default; S3, Azure or local disk by configuration), and each user only sees their own.
 
 **Two ways to read this guide**
 
@@ -31,7 +31,7 @@ Upload, download, preview, version and share files. Files are checked (real type
 
 Prefer clicking to typing? Open **Swagger UI** at http://localhost:8090/swagger-ui.html: every endpoint is listed with a
 **Try it out** button. Click **Authorize** first and paste your token (see 1.3).
-To see the stored objects themselves, open the MinIO console: http://localhost:9001 (minioadmin / minioadmin) → bucket `file-api-uploads`.
+To see the stored objects themselves, open the RustFS console: http://localhost:9001/rustfs/console/ (minioadmin / minioadmin) → bucket `file-api-uploads`.
 
 ### 1.2 Start the service
 
@@ -179,6 +179,8 @@ FILE=$(echo "$R" | jq -r .id)
               "thumbnail": "/api/files/2b7f…/thumbnail", "versions": "/api/files/2b7f…/versions" } }
 ```
 
+(`"storage": "MINIO"` is the name of the S3-compatible provider setting; RustFS uses it too.)
+
 ```bash
 curl -s 'http://localhost:8090/api/files?q=holiday' -H "Authorization: Bearer $TOKEN" | jq '.content[] | {id, filename}'
 curl -s 'http://localhost:8090/api/files?tag=2026' -H "Authorization: Bearer $TOKEN" | jq .totalElements
@@ -236,7 +238,7 @@ the link is recorded in the access log.
 # 1. Ask for an upload slot
 INIT=$(curl -s -X POST http://localhost:8090/api/files/uploads -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d "{\"filename\":\"backup.zip\",\"contentType\":\"application/zip\",\"size\":$(stat -c%s backup.zip),\"tags\":[\"backup\"]}")
-# 2. PUT the bytes straight to MinIO/S3 (does not go through the API; no token needed, the URL is signed)
+# 2. PUT the bytes straight to RustFS/S3 (does not go through the API; no token needed, the URL is signed)
 curl -X PUT -H 'Content-Type: application/zip' --upload-file backup.zip "$(echo "$INIT" | jq -r .uploadUrl)"
 # 3. Tell the API you are done — it now runs every check (type, size, virus scan, checksum)
 curl -s -X POST http://localhost:8090/api/files/uploads/$(echo "$INIT" | jq -r .uploadId)/complete -H "Authorization: Bearer $TOKEN" | jq .

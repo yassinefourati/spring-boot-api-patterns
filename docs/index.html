@@ -292,12 +292,12 @@
   }
   .btn-mq:hover { background: rgba(255,102,0,.18); }
 
-  .btn-minio {
+  .btn-rustfs {
     background: rgba(193,43,48,.1);
     border-color: rgba(193,43,48,.3);
     color: #c12b30;
   }
-  .btn-minio:hover { background: rgba(193,43,48,.18); }
+  .btn-rustfs:hover { background: rgba(193,43,48,.18); }
 
   .btn-health {
     background: rgba(63,185,80,.1);
@@ -800,19 +800,19 @@
         <div class="card-meta">
           <div class="card-num">Project 10</div>
           <div class="card-name">File API</div>
-          <div class="card-port">localhost:8090 · MinIO :9000</div>
+          <div class="card-port">localhost:8090 · RustFS :9000</div>
         </div>
       </div>
       <div class="card-desc">
-        Upload/download/preview/version. MinIO (S3-compatible), AWS S3, Azure Blob, local adapters. Apache Tika MIME detection, SHA-256 checksums, auto-thumbnails, virus scanning, pre-signed URLs.
+        Upload/download/preview/version. RustFS (S3-compatible), AWS S3, Azure Blob, local adapters. Apache Tika MIME detection, SHA-256 checksums, auto-thumbnails, virus scanning, pre-signed URLs.
       </div>
       <div class="card-tech">
-        <span class="pill">MinIO</span><span class="pill">AWS SDK v2</span>
+        <span class="pill">RustFS</span><span class="pill">AWS SDK v2</span>
         <span class="pill">Tika</span><span class="pill">ClamAV</span><span class="pill">Thumbnail</span>
       </div>
       <div class="card-actions">
-        <a class="btn btn-minio" href="http://localhost:9001" target="_blank">
-          🪣 MinIO Console
+        <a class="btn btn-rustfs" href="http://localhost:9001/rustfs/console/" target="_blank">
+          🪣 RustFS Console
         </a>
         <a class="btn btn-swagger" href="http://localhost:8090/swagger-ui.html" target="_blank">
           📄 Swagger UI
@@ -928,7 +928,7 @@
           <td><span class="tag tag-file">Files</span></td>
           <td class="td-mono">8090 / 9000</td>
           <td><a href="http://localhost:8090/swagger-ui.html" target="_blank" style="color:var(--accent)">:8090/swagger-ui.html</a></td>
-          <td><a href="http://localhost:9001" target="_blank" style="color:#c12b30">MinIO ↗</a></td>
+          <td><a href="http://localhost:9001/rustfs/console/" target="_blank" style="color:#c12b30">RustFS ↗</a></td>
           <td style="color:var(--green);font-size:11px">JWT + ownership</td>
         </tr>
       </tbody>
@@ -962,10 +962,10 @@
         <div class="infra-creds">guest / guest</div>
       </div>
     </a>
-    <a class="infra-card" href="http://localhost:9001" target="_blank">
+    <a class="infra-card" href="http://localhost:9001/rustfs/console/" target="_blank">
       <div class="infra-icon">🪣</div>
       <div class="infra-info">
-        <div class="infra-name">MinIO Console</div>
+        <div class="infra-name">RustFS Console</div>
         <div class="infra-url">localhost:9001</div>
         <div class="infra-creds">minioadmin / minioadmin</div>
       </div>
@@ -1121,11 +1121,11 @@ curl -s -X POST http://localhost:8090/api/files -H &quot;Authorization: Bearer $
 curl -s -O -J http://localhost:8090/api/files/{id}/content -H &quot;Authorization: Bearer $TOKEN&quot;
 curl -s -H &#x27;Range: bytes=0-1023&#x27; http://localhost:8090/api/files/{id}/content -H &quot;Authorization: Bearer $TOKEN&quot; -o part.bin
 
-<span class="c-comment"># Presigned link straight to MinIO, integrity check</span>
+<span class="c-comment"># Presigned link straight to RustFS, integrity check</span>
 curl -s &#x27;http://localhost:8090/api/files/{id}/download-url?ttlMinutes=15&#x27; -H &quot;Authorization: Bearer $TOKEN&quot;
 curl -s http://localhost:8090/api/files/{id}/verify -H &quot;Authorization: Bearer $TOKEN&quot;
 
-open http://localhost:9001   # MinIO console, minioadmin / minioadmin</pre>
+open http://localhost:9001/rustfs/console/   # RustFS console, minioadmin / minioadmin</pre>
     </div>
 
     <div class="qs-content" id="tab-curl">
@@ -1166,7 +1166,7 @@ open http://localhost:8085</pre>
     <a href="http://localhost:8086" target="_blank">SSE Dashboard</a> ·
     <a href="http://localhost:8080" target="_blank">Kafka UI</a> ·
     <a href="http://localhost:15672" target="_blank">RabbitMQ</a> ·
-    <a href="http://localhost:9001" target="_blank">MinIO</a> ·
+    <a href="http://localhost:9001/rustfs/console/" target="_blank">RustFS</a> ·
     <a href="http://localhost:16686" target="_blank">Jaeger</a>
   </p>
 </footer>
