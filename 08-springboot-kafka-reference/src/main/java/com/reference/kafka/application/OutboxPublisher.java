@@ -2,6 +2,7 @@ package com.reference.kafka.application;
 
 import com.reference.kafka.domain.OutboxEvent;
 import com.reference.kafka.domain.OutboxRepository;
+import com.reference.kafka.messaging.Topics;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PreDestroy;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -60,6 +61,8 @@ public class OutboxPublisher {
         this.kafka = kafka;
         this.tx = tx;
         this.meters = meters;
+        // Start at 0, otherwise increase() in the alert rule misses the first one after a restart
+        for (String topic : Topics.ALL) meters.counter("outbox.send.failures", "topic", topic);
         this.batchSize = batchSize;
         this.sendTimeout = sendTimeout;
         this.maxAttempts = maxAttempts;

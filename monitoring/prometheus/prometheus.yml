@@ -9,6 +9,12 @@ global:
   external_labels:
     environment: 'local-dev'
 
+# Firing alerts go to Alertmanager, which routes them (monitoring/alertmanager/alertmanager.yml)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
 # Alerting rules file (optional)
 rule_files:
   - /etc/prometheus/rules/alert_rules.yml
@@ -45,6 +51,7 @@ scrape_configs:
 
   # ── RabbitMQ native metrics ──────────────────────────────────────────────
   - job_name: 'rabbitmq'
+    metrics_path: /metrics/per-object   # with a queue label; /metrics only has totals
     static_configs:
       - targets: ['rabbitmq:15692']
         labels: { component: 'rabbitmq' }

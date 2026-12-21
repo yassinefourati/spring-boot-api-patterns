@@ -10,7 +10,6 @@
 #  Alertmgr:  http://localhost:9093
 # ============================================================
 
-version: '3.8'
 
 services:
 
@@ -59,6 +58,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/spring-api-overview.json
       GF_FEATURE_TOGGLES_ENABLE: publicDashboards
+      GF_USERS_DEFAULT_THEME: light
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro

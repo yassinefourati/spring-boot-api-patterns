@@ -81,6 +81,7 @@ public class DeliveryWorker {
         this.ssrf = ssrf;
         this.cfg = props.delivery();
         this.meters = meters;
+        for (String outcome : new String[]{"succeeded", "retry", "dead"}) timer(outcome);   // Start at 0, otherwise increase() in the alert rule misses the first one after a restart
         this.http = HttpClient.newBuilder()
             .connectTimeout(cfg.connectTimeout())
             .followRedirects(HttpClient.Redirect.NEVER)       // a redirect could point at a private address
@@ -203,8 +204,11 @@ public class DeliveryWorker {
     private static long elapsed(long startNanos) { return (System.nanoTime() - startNanos) / 1_000_000; }
 
     private void record(String outcome, long ms) {
-        Timer.builder("webhook.delivery").tag("outcome", outcome).publishPercentileHistogram()
-            .register(meters).record(Duration.ofMillis(ms));
+        timer(outcome).record(Duration.ofMillis(ms));
+    }
+
+    private Timer timer(String outcome) {
+        return Timer.builder("webhook.delivery").tag("outcome", outcome).publishPercentileHistogram().register(meters);
     }
 
     @PreDestroy

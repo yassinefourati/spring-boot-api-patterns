@@ -16,14 +16,14 @@
       "id": 2, "type": "stat",
       "title": "DB Connections (active)",
       "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
-      "targets": [{ "expr": "hikaricp_connections_active", "legendFormat": "{{pool}}" }],
+      "targets": [{ "expr": "hikaricp_connections_active", "legendFormat": "{{app}}" }],
       "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":8},{"color":"red","value":10}] } } }
     },
     {
       "id": 3, "type": "stat",
       "title": "DB Connections (pending)",
       "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
-      "targets": [{ "expr": "hikaricp_connections_pending", "legendFormat": "{{pool}}" }],
+      "targets": [{ "expr": "hikaricp_connections_pending", "legendFormat": "{{app}}" }],
       "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"red","value":1}] } } }
     },
     {
@@ -31,18 +31,18 @@
       "title": "DB Connection Pool",
       "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
       "targets": [
-        { "expr": "hikaricp_connections_active", "legendFormat": "active" },
-        { "expr": "hikaricp_connections_idle",   "legendFormat": "idle" },
-        { "expr": "hikaricp_connections_pending","legendFormat": "pending" }
+        { "expr": "hikaricp_connections_active", "legendFormat": "{{app}} active" },
+        { "expr": "hikaricp_connections_idle",   "legendFormat": "{{app}} idle" },
+        { "expr": "hikaricp_connections_pending","legendFormat": "{{app}} pending" }
       ]
     },
     {
       "id": 5, "type": "timeseries",
-      "title": "DB Query Duration (p99 ms)",
+      "title": "DB Query Duration (max ms)",
       "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
       "targets": [{
-        "expr": "histogram_quantile(0.99, rate(spring_data_repository_invocations_seconds_bucket[5m])) * 1000",
-        "legendFormat": "{{repository}} p99ms"
+        "expr": "max by (app, repository) (spring_data_repository_invocations_seconds_max) * 1000",
+        "legendFormat": "{{app}} {{repository}}"
       }]
     },
     {
@@ -72,14 +72,14 @@
       "id": 10, "type": "stat",
       "title": "Messages Published (1h)",
       "gridPos": { "x": 0, "y": 23, "w": 4, "h": 4 },
-      "targets": [{ "expr": "sum(increase(rabbitmq_messages_published_total[1h]))" }],
+      "targets": [{ "expr": "sum(increase(rabbitmq_global_messages_received_total[1h]))" }],
       "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
     },
     {
       "id": 11, "type": "stat",
       "title": "Messages Delivered (1h)",
       "gridPos": { "x": 4, "y": 23, "w": 4, "h": 4 },
-      "targets": [{ "expr": "sum(increase(rabbitmq_messages_delivered_total[1h]))" }],
+      "targets": [{ "expr": "sum(increase(rabbitmq_global_messages_delivered_total[1h]))" }],
       "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
     },
     {

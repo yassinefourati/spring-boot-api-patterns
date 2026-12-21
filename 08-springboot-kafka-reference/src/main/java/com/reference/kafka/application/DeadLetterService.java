@@ -38,6 +38,8 @@ public class DeadLetterService {
         this.kafka = kafka;
         this.codec = codec;
         this.meters = meters;
+        // Start at 0, otherwise increase() in the alert rule misses the first one after a restart
+        for (String topic : Topics.ALL) meters.counter("kafka.dlt.received", "topic", topic);
     }
 
     @Transactional

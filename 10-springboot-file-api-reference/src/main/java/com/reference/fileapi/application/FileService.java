@@ -81,6 +81,8 @@ public class FileService {
         this.scanFailOpen = scanFailOpen;
         this.presignMaxTtl = presignMaxTtl;
         this.meters = meters;
+        // Start at 0, otherwise increase() in the alert rule misses the first one after a restart
+        for (String result : new String[]{"clean", "infected", "unavailable"}) meters.counter("api.virus_scans", "result", result);
     }
 
     // ── Upload ───────────────────────────────────────────────────────────

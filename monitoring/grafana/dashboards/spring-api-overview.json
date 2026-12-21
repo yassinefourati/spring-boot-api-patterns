@@ -142,7 +142,7 @@
       "title": "JVM Heap Usage (all apps)",
       "gridPos": { "x": 0, "y": 40, "w": 12, "h": 8 },
       "targets": [{
-        "expr": "jvm_memory_used_bytes{area=\"heap\"} / 1048576",
+        "expr": "sum by (app) (jvm_memory_used_bytes{area=\"heap\"}) / 1048576",
         "legendFormat": "{{app}} heap (MB)"
       }]
     },

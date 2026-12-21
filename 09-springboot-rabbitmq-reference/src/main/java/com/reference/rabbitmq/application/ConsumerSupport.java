@@ -49,6 +49,8 @@ public class ConsumerSupport {
         this.messageLog = messageLog;
         this.publisher = publisher;
         this.meters = meters;
+        // Start at 0, otherwise increase() in the alert rule misses the first one after a restart
+        for (String queue : Topology.CONSUMED_QUEUES) meters.counter("rabbit.consumer.messages", "queue", queue, "outcome", "parked");
         this.maxAttempts = maxAttempts;
     }
 

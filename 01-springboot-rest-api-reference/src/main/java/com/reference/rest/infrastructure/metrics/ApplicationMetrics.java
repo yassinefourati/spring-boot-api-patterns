@@ -31,6 +31,19 @@ public class ApplicationMetrics {
         Gauge.builder("api.active_users", activeUsers, AtomicInteger::get)
             .description("Approximate number of users with valid refresh tokens")
             .register(registry);
+
+        // Start these at 0: a counter that first appears with its first event is invisible to increase()/rate(),
+        // so an alert would miss the first token theft or login failure after every restart.
+        registry.counter("api.security_events", "type", "token_theft_detected");
+        registry.counter("api.logins", "status", "success");
+        registry.counter("api.logins", "status", "failure");
+        registry.counter("api.token_refreshes");
+        for (String reason : new String[]{"bad_credentials", "account_disabled", "account_locked", "unknown"}) {
+            registry.counter("api.auth_failures", "reason", reason);
+        }
+        for (String operation : new String[]{"create", "update", "delete", "bulk_create"}) {
+            registry.counter("api.products", "operation", operation);
+        }
     }
 
     // ── Auth metrics ──────────────────────────────────────────────────────────
@@ -44,9 +57,9 @@ public class ApplicationMetrics {
     }
 
     public void recordLoginFailure(String reason) {
+        // Same tag keys as for success: Prometheus drops a meter whose keys differ. The reason is in api.auth_failures.
         Counter.builder("api.logins")
             .tag("status", "failure")
-            .tag("reason", reason)
             .register(registry).increment();
 
         Counter.builder("api.auth_failures")

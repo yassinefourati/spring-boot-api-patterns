@@ -1,5 +1,6 @@
 package com.reference.rest.infrastructure.metrics;
 
+import com.reference.rest.infrastructure.adapter.in.web.dto.request.StockAdjustmentRequest;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.*;
 import org.slf4j.Logger;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  *  - AuthService.logout()        → logout
  *  - UserService.createUser()    → userCreated
  *  - ProductService.*()          → product operations
+ *  - StockController.*()         → stock adjustments
  */
 @Aspect
 @Component
@@ -90,7 +92,8 @@ public class MetricsAspect {
     @AfterReturning("execution(* com.reference.rest.application.service.ProductService.createProduct(..))")
     public void afterCreateProduct() { metrics.recordProductOperation("create"); }
 
-    @AfterReturning("execution(* com.reference.rest.application.service.ProductService.updateProduct(..))")
+    @AfterReturning("execution(* com.reference.rest.application.service.ProductService.updateProduct(..))"
+        + " || execution(* com.reference.rest.application.service.ProductService.patchProduct(..))")
     public void afterUpdateProduct() { metrics.recordProductOperation("update"); }
 
     @AfterReturning("execution(* com.reference.rest.application.service.ProductService.deleteProduct(..))")
@@ -98,4 +101,17 @@ public class MetricsAspect {
 
     @AfterReturning("execution(* com.reference.rest.application.service.ProductService.bulkCreateProducts(..))")
     public void afterBulkCreate() { metrics.recordProductOperation("bulk_create"); }
+
+    // ── Stock ─────────────────────────────────────────────────────────────────
+
+    private static final String STOCK = "execution(* com.reference.rest.infrastructure.adapter.in.web.controller.StockController.";
+
+    @AfterReturning(STOCK + "adjust(..)) && args(*, request)")
+    public void afterStockAdjust(StockAdjustmentRequest request) { metrics.recordStockAdjustment("adjust", request.getQuantity()); }
+
+    @AfterReturning(STOCK + "reserve(..)) && args(*, quantity, *)")
+    public void afterStockReserve(int quantity) { metrics.recordStockAdjustment("reserve", quantity); }
+
+    @AfterReturning(STOCK + "release(..)) && args(*, quantity, *)")
+    public void afterStockRelease(int quantity) { metrics.recordStockAdjustment("release", quantity); }
 }

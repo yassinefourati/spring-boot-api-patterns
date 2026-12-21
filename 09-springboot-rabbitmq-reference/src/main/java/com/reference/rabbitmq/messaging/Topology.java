@@ -48,6 +48,10 @@ public final class Topology {
     public static final String PARKING_EXCHANGE = "parking.fanout";
     public static final String PARKING_QUEUE = "parking-lot.q";
 
+    /** Queues whose messages can end up parked (as named by the listeners). */
+    public static final String[] CONSUMED_QUEUES = {ORDERS_QUEUE, EMAIL_QUEUE, SMS_QUEUE, CRITICAL_QUEUE,
+        CACHE_QUEUE, SEARCH_QUEUE, "broadcast.instance", URGENT_PDF_QUEUE, FINANCE_QUEUE};
+
     /** Headers added when the application itself parks a message (retries exhausted). */
     public static final String H_ORIGINAL_EXCHANGE = "x-original-exchange";
     public static final String H_ORIGINAL_ROUTING_KEY = "x-original-routing-key";
