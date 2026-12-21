@@ -9,17 +9,18 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:       #0a0e1a;
-    --surface:  #111827;
-    --surface2: #1f2937;
-    --border:   #2d3748;
-    --accent:   #3b82f6;
-    --green:    #10b981;
-    --yellow:   #f59e0b;
-    --red:      #ef4444;
-    --purple:   #8b5cf6;
-    --text:     #f1f5f9;
-    --muted:    #64748b;
+    color-scheme: light;
+    --bg:       #ffffff;
+    --surface:  #ffffff;
+    --surface2: #f4f6fa;
+    --border:   #dde3ec;
+    --accent:   #2563eb;
+    --green:    #047857;
+    --yellow:   #a15c00;
+    --red:      #dc2626;
+    --purple:   #7c3aed;
+    --text:     #1a202c;
+    --muted:    #5b6678;
     --radius:   8px;
     --font:     'Segoe UI', system-ui, sans-serif;
   }
@@ -169,7 +170,7 @@
   /* ── Audit log ─────────────────────────────────────────────────────── */
   .audit-row {
     display: grid;
-    grid-template-columns: 55px 90px 1fr 80px;
+    grid-template-columns: 135px 70px 1fr 80px;
     gap: 8px;
     padding: 8px 12px;
     border-bottom: 1px solid var(--border);
@@ -265,7 +266,7 @@
 <!-- ── Header ─────────────────────────────────────────────────────────────── -->
 <header>
   <h1>📡 SSE Reference — Live Dashboard</h1>
-  <a href="/swagger-ui.html" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(73,204,144,.12);border:1px solid rgba(73,204,144,.35);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:#49cc90;text-decoration:none" title="OpenAPI Documentation">📄 Swagger UI</a>
+  <a href="/swagger-ui.html" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(73,204,144,.12);border:1px solid rgba(73,204,144,.35);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:#17794c;text-decoration:none" title="OpenAPI Documentation">📄 Swagger UI</a>
 
   <div class="status-group">
     <div class="sse-status" id="status-monitoring" onclick="toggleStream('monitoring')">
@@ -354,7 +355,7 @@
       <span class="panel-badge live" id="audit-badge">WAITING</span>
       <span class="panel-sub" id="audit-count">0 events</span>
     </div>
-    <div style="display:grid;grid-template-columns:55px 90px 1fr 80px;gap:8px;padding:6px 12px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;flex-shrink:0">
+    <div style="display:grid;grid-template-columns:135px 70px 1fr 80px;gap:8px;padding:6px 12px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;flex-shrink:0">
       <div>Action</div><div>Actor</div><div>Resource</div><div style="text-align:right">Time</div>
     </div>
     <div class="feed" id="audit-feed" style="padding:0">
@@ -500,7 +501,7 @@ const chart = new Chart(ctx, {
       {
         label: 'Heap Used (MB)',
         data: chartData.heapUsed,
-        borderColor: '#3b82f6',
+        borderColor: '#2563eb',
         backgroundColor: 'rgba(59,130,246,.08)',
         fill: true,
         tension: 0.4,
@@ -510,7 +511,7 @@ const chart = new Chart(ctx, {
       {
         label: 'Heap Max (MB)',
         data: chartData.heapMax,
-        borderColor: '#64748b',
+        borderColor: '#5b6678',
         borderDash: [5,3],
         fill: false,
         tension: 0.4,
@@ -525,17 +526,17 @@ const chart = new Chart(ctx, {
     animation: { duration: 300 },
     scales: {
       x: {
-        ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } },
-        grid: { color: '#1f2937' }
+        ticks: { color: '#5b6678', maxTicksLimit: 8, font: { size: 10 } },
+        grid: { color: '#e5e9f0' }
       },
       y: {
-        ticks: { color: '#64748b', font: { size: 10 } },
-        grid: { color: '#1f2937' }
+        ticks: { color: '#5b6678', font: { size: 10 } },
+        grid: { color: '#e5e9f0' }
       }
     },
     plugins: {
       legend: {
-        labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12 }
+        labels: { color: '#5b6678', font: { size: 11 }, boxWidth: 12 }
       }
     }
   }

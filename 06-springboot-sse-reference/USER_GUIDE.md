@@ -203,7 +203,8 @@ The response tells you the event id and how many open streams received it: `{"ev
 ```bash
 # Stop the first curl with Ctrl+C after you saw "id: 43". Send two more notifications. Then:
 curl -N http://localhost:8086/api/v1/sse/notifications -H "Authorization: Bearer $TOKEN" -H 'Last-Event-ID: 43'
-# → events 44 and 45 arrive immediately, then new ones as they happen
+# → the two notifications arrive immediately, then new ones as they happen
+# (their ids may skip numbers: all three streams share one counter)
 ```
 
 (Clients that cannot set headers can use `?lastEventId=43` instead.)
