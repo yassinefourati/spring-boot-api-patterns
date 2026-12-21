@@ -8,20 +8,21 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:       #0d1117;
-    --surface:  #161b22;
-    --surface2: #21262d;
-    --border:   #30363d;
-    --accent:   #58a6ff;
-    --green:    #3fb950;
-    --yellow:   #d29922;
-    --orange:   #f0883e;
-    --purple:   #bc8cff;
-    --pink:     #f778ba;
-    --cyan:     #39d0d8;
-    --red:      #f85149;
-    --text:     #e6edf3;
-    --muted:    #8b949e;
+    color-scheme: light;
+    --bg:       #ffffff;
+    --surface:  #ffffff;
+    --surface2: #f4f6f9;
+    --border:   #d8dee6;
+    --accent:   #0a5fd0;
+    --green:    #1a7f37;
+    --yellow:   #8a5a00;
+    --orange:   #b4500f;
+    --purple:   #7c3aed;
+    --pink:     #be2d6b;
+    --cyan:     #0b7285;
+    --red:      #cf222e;
+    --text:     #1f2328;
+    --muted:    #57606a;
     --radius:   12px;
     --font:     -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     --mono:     'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
@@ -38,7 +39,7 @@
 
   /* ── Hero ──────────────────────────────────────────────────────────── */
   .hero {
-    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1c2128 100%);
+    background: #ffffff;
     border-bottom: 1px solid var(--border);
     padding: 60px 40px 50px;
     text-align: center;
@@ -72,7 +73,7 @@
     font-size: clamp(28px, 5vw, 48px);
     font-weight: 800;
     letter-spacing: -.03em;
-    background: linear-gradient(135deg, #e6edf3 30%, #8b949e);
+    background: linear-gradient(135deg, #1f2328 30%, #57606a);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -160,7 +161,7 @@
 
   .card:hover {
     border-color: var(--card-color, var(--accent));
-    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    box-shadow: 0 8px 32px rgba(31,35,40,.12);
     transform: translateY(-2px);
   }
 
@@ -176,7 +177,7 @@
     width: 44px;
     height: 44px;
     border-radius: 10px;
-    background: rgba(255,255,255,.06);
+    background: rgba(31,35,40,.05);
     border: 1px solid var(--border);
     display: flex;
     align-items: center;
@@ -228,7 +229,7 @@
     letter-spacing: .04em;
     padding: 3px 8px;
     border-radius: 4px;
-    background: rgba(255,255,255,.05);
+    background: rgba(31,35,40,.05);
     border: 1px solid var(--border);
     color: var(--muted);
     text-transform: uppercase;
@@ -259,14 +260,14 @@
   .btn-swagger {
     background: rgba(73,204,144,.12);
     border-color: rgba(73,204,144,.35);
-    color: #49cc90;
+    color: #17794c;
   }
   .btn-swagger:hover { background: rgba(73,204,144,.2); }
 
   .btn-graphiql {
     background: rgba(229,0,127,.12);
     border-color: rgba(229,0,127,.35);
-    color: #e5007f;
+    color: #c4006d;
   }
   .btn-graphiql:hover { background: rgba(229,0,127,.2); }
 
@@ -280,14 +281,14 @@
   .btn-kafka {
     background: rgba(235,119,52,.1);
     border-color: rgba(235,119,52,.3);
-    color: #eb7734;
+    color: #b04a10;
   }
   .btn-kafka:hover { background: rgba(235,119,52,.18); }
 
   .btn-mq {
     background: rgba(255,102,0,.1);
     border-color: rgba(255,102,0,.3);
-    color: #ff6600;
+    color: #b84a00;
   }
   .btn-mq:hover { background: rgba(255,102,0,.18); }
 
@@ -378,15 +379,15 @@
     letter-spacing: .04em;
     text-transform: uppercase;
   }
-  .tag-rest    { background: rgba(73,204,144,.15); color: #49cc90; }
-  .tag-graphql { background: rgba(229,0,127,.15); color: #e5007f; }
+  .tag-rest    { background: rgba(73,204,144,.15); color: #17794c; }
+  .tag-graphql { background: rgba(229,0,127,.15); color: #c4006d; }
   .tag-grpc    { background: rgba(88,166,255,.15); color: var(--accent); }
   .tag-soap    { background: rgba(210,153,34,.15); color: var(--yellow); }
   .tag-ws      { background: rgba(57,208,216,.15); color: var(--cyan); }
   .tag-sse     { background: rgba(188,140,255,.15); color: var(--purple); }
   .tag-webhook { background: rgba(247,120,186,.15); color: var(--pink); }
-  .tag-kafka   { background: rgba(235,119,52,.15); color: #eb7734; }
-  .tag-rabbit  { background: rgba(255,102,0,.15); color: #ff6600; }
+  .tag-kafka   { background: rgba(235,119,52,.15); color: #b04a10; }
+  .tag-rabbit  { background: rgba(255,102,0,.15); color: #b84a00; }
   .tag-file    { background: rgba(193,43,48,.15); color: #c12b30; }
 
   /* ── Infra panel ────────────────────────────────────────────────────── */
@@ -461,15 +462,15 @@
     font-family: var(--mono);
     font-size: 13px;
     line-height: 1.7;
-    color: #e6edf3;
+    color: #1f2328;
   }
 
-  .c-comment { color: #8b949e; }
-  .c-cmd     { color: #79c0ff; }
-  .c-str     { color: #a5d6ff; }
-  .c-url     { color: #58a6ff; text-decoration: underline; }
-  .c-method  { color: #7ee787; }
-  .c-key     { color: #ffa657; }
+  .c-comment { color: #57606a; }
+  .c-cmd     { color: #0550ae; }
+  .c-str     { color: #0a3069; }
+  .c-url     { color: #0a5fd0; text-decoration: underline; }
+  .c-method  { color: #116329; }
+  .c-key     { color: #953800; }
 
   /* ── Footer ─────────────────────────────────────────────────────────── */
   footer {
@@ -488,7 +489,7 @@
     animation: flash .4s ease;
   }
   @keyframes flash {
-    0%,100% { background: rgba(73,204,144,.12); border-color: rgba(73,204,144,.35); color: #49cc90; }
+    0%,100% { background: rgba(73,204,144,.12); border-color: rgba(73,204,144,.35); color: #17794c; }
     50%      { background: rgba(73,204,144,.3); }
   }
 
@@ -733,7 +734,7 @@
     </div>
 
     <!-- 08 Kafka -->
-    <div class="card" style="--card-color:#eb7734">
+    <div class="card" style="--card-color:#b04a10">
       <div class="card-header">
         <div class="card-icon">📨</div>
         <div class="card-meta">
@@ -763,7 +764,7 @@
     </div>
 
     <!-- 09 RabbitMQ -->
-    <div class="card" style="--card-color:#ff6600">
+    <div class="card" style="--card-color:#b84a00">
       <div class="card-header">
         <div class="card-icon">🐇</div>
         <div class="card-meta">
@@ -909,7 +910,7 @@
           <td><span class="tag tag-kafka">Kafka</span></td>
           <td class="td-mono">8088 / 9092</td>
           <td><a href="http://localhost:8088/swagger-ui.html" target="_blank" style="color:var(--accent)">:8088/swagger-ui.html</a></td>
-          <td><a href="http://localhost:8080" target="_blank" style="color:#eb7734">Kafka UI ↗</a></td>
+          <td><a href="http://localhost:8080" target="_blank" style="color:#b04a10">Kafka UI ↗</a></td>
           <td style="color:var(--green);font-size:11px">JWT + RBAC</td>
         </tr>
         <tr>
@@ -918,7 +919,7 @@
           <td><span class="tag tag-rabbit">AMQP</span></td>
           <td class="td-mono">8089 / 5672</td>
           <td><a href="http://localhost:8089/swagger-ui.html" target="_blank" style="color:var(--accent)">:8089/swagger-ui.html</a></td>
-          <td><a href="http://localhost:15672" target="_blank" style="color:#ff6600">Mgmt UI ↗</a></td>
+          <td><a href="http://localhost:15672" target="_blank" style="color:#b84a00">Mgmt UI ↗</a></td>
           <td style="color:var(--green);font-size:11px">JWT + RBAC</td>
         </tr>
         <tr>
