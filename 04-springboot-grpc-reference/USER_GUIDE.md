@@ -180,7 +180,7 @@ S=reference.product.v1.ProductService
 grpcurl -plaintext -H "authorization: Bearer $ADMIN" \
   -d '{"sku":"LAMP-001","name":"Desk Lamp","description":"LED","price_cents":4990,"stock":25,"category":"home"}' \
   localhost:9095 $S/CreateProduct
-# {"id":"8f0c…","sku":"LAMP-001","name":"Desk Lamp","priceCents":"4990","stock":25,"category":"home",…}
+# {"id":"8f0c…","sku":"LAMP-001","name":"Desk Lamp","price_cents":"4990","stock":25,"category":"home",…}
 
 grpcurl -plaintext -H "authorization: Bearer $TOKEN" -d '{"id":"8f0c…"}' localhost:9095 $S/GetProduct
 
@@ -190,7 +190,8 @@ grpcurl -plaintext -H "authorization: Bearer $ADMIN" -d '{"id":"8f0c…","price_
 grpcurl -plaintext -H "authorization: Bearer $ADMIN" -d '{"id":"8f0c…"}' localhost:9095 $S/DeleteProduct   # → {}
 ```
 
-(`int64` values such as `priceCents` are printed as strings in JSON — that is normal protobuf JSON.)
+(`int64` values such as `price_cents` are printed as strings in JSON — that is normal protobuf JSON. Fields with an empty, zero or
+`false` value are left out; add `-emit-defaults` to see them.)
 
 ### Scenario B — Stream the catalogue (server streaming)
 
@@ -230,9 +231,11 @@ EOF
 ```
 
 ```json
-{"productId":"8f0c…","accepted":true,"currentPriceCents":"5200","message":"Price updated"}
-{"productId":"8f0c…","accepted":false,"currentPriceCents":"5200","message":"Rejected: change exceeds 20% of current price"}
+{"product_id":"8f0c…","accepted":true,"current_price_cents":"5200","message":"Price updated"}
+{"product_id":"8f0c…","current_price_cents":"5200","message":"Rejected: change exceeds 20% of current price"}
 ```
+
+(No `accepted` field means `false`.)
 
 Each proposal gets its own answer right away. A change of more than ±20 % of the current price is rejected. An
 invalid proposal (unknown product, price ≤ 0) ends the stream with an error; decisions already made stay applied.
