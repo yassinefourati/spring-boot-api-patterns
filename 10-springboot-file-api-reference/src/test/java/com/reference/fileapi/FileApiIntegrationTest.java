@@ -14,8 +14,7 @@ import org.springframework.util.MultiValueMap;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.lifecycle.Startables;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -38,13 +37,11 @@ import static org.assertj.core.api.Assertions.assertThat;
     "spring.servlet.multipart.max-file-size=1MB",
     "spring.servlet.multipart.max-request-size=2MB"
 })
-@Testcontainers
 class FileApiIntegrationTest {
 
-    @Container @ServiceConnection
+    @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    @Container
     static GenericContainer<?> minio = new GenericContainer<>("minio/minio:RELEASE.2024-05-10T01-41-38Z")
         .withCommand("server", "/data")
         .withEnv("MINIO_ROOT_USER", "minioadmin")
@@ -58,6 +55,9 @@ class FileApiIntegrationTest {
         r.add("app.files.storage.s3.endpoint", () -> "http://" + minio.getHost() + ":" + minio.getMappedPort(9000));
         r.add("app.files.storage.s3.bucket", () -> "test-files");
     }
+
+    // Started once and left to Testcontainers to remove at JVM exit, so they outlive the Spring context
+    static { Startables.deepStart(postgres, minio).join(); }
 
     @Autowired TestRestTemplate rest;
     private final HttpClient http = HttpClient.newHttpClient();

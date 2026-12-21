@@ -16,6 +16,8 @@
     <name>springboot-file-api-reference</name>
     <description>File management API reference</description>
     <properties>
+        <!-- newer than Boot 3.3 manages: 1.19.x cannot talk to Docker 29+ -->
+        <testcontainers.version>1.21.4</testcontainers.version>
         <java.version>21</java.version>
         <jjwt.version>0.12.5</jjwt.version>
         <bucket4j.version>8.10.1</bucket4j.version>
