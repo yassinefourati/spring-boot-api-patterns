@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring API Reference — Developer Hub</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --surface2: #21262d;
+    --border:   #30363d;
+    --accent:   #58a6ff;
+    --green:    #3fb950;
+    --yellow:   #d29922;
+    --orange:   #f0883e;
+    --purple:   #bc8cff;
+    --pink:     #f778ba;
+    --cyan:     #39d0d8;
+    --red:      #f85149;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --radius:   12px;
+    --font:     -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --mono:     'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Hero ──────────────────────────────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1c2128 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(88,166,255,.12), transparent);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(88,166,255,.1);
+    border: 1px solid rgba(88,166,255,.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 20px;
+    letter-spacing: .04em;
+  }
+
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    background: linear-gradient(135deg, #e6edf3 30%, #8b949e);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 600px;
+    margin: 0 auto 32px;
+  }
+
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+
+  .hero-stat { text-align: center; }
+  .hero-stat-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+  .hero-stat-label { font-size: 12px; color: var(--muted); }
+
+  /* ── Layout ────────────────────────────────────────────────────────── */
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 48px 32px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── API cards grid ────────────────────────────────────────────────── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+    margin-bottom: 56px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: border-color .2s, box-shadow .2s, transform .15s;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-color, var(--accent));
+    opacity: 0;
+    transition: opacity .2s;
+  }
+
+  .card:hover {
+    border-color: var(--card-color, var(--accent));
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    transform: translateY(-2px);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .card-meta { flex: 1; min-width: 0; }
+  .card-num {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--card-color, var(--muted));
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .card-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-port {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  /* tech pills */
+  .card-tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pill {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* action links */
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity .15s, background .15s;
+    border: 1px solid transparent;
+  }
+
+  .btn-swagger {
+    background: rgba(73,204,144,.12);
+    border-color: rgba(73,204,144,.35);
+    color: #49cc90;
+  }
+  .btn-swagger:hover { background: rgba(73,204,144,.2); }
+
+  .btn-graphiql {
+    background: rgba(229,0,127,.12);
+    border-color: rgba(229,0,127,.35);
+    color: #e5007f;
+  }
+  .btn-graphiql:hover { background: rgba(229,0,127,.2); }
+
+  .btn-ui {
+    background: rgba(88,166,255,.1);
+    border-color: rgba(88,166,255,.3);
+    color: var(--accent);
+  }
+  .btn-ui:hover { background: rgba(88,166,255,.18); }
+
+  .btn-kafka {
+    background: rgba(235,119,52,.1);
+    border-color: rgba(235,119,52,.3);
+    color: #eb7734;
+  }
+  .btn-kafka:hover { background: rgba(235,119,52,.18); }
+
+  .btn-mq {
+    background: rgba(255,102,0,.1);
+    border-color: rgba(255,102,0,.3);
+    color: #ff6600;
+  }
+  .btn-mq:hover { background: rgba(255,102,0,.18); }
+
+  .btn-minio {
+    background: rgba(193,43,48,.1);
+    border-color: rgba(193,43,48,.3);
+    color: #c12b30;
+  }
+  .btn-minio:hover { background: rgba(193,43,48,.18); }
+
+  .btn-health {
+    background: rgba(63,185,80,.1);
+    border-color: rgba(63,185,80,.3);
+    color: var(--green);
+  }
+  .btn-health:hover { background: rgba(63,185,80,.18); }
+
+  .btn-copy {
+    background: var(--surface2);
+    border-color: var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .btn-copy:hover { background: var(--border); color: var(--text); }
+
+  /* ── Quick reference table ─────────────────────────────────────────── */
+  .ref-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 56px;
+  }
+
+  .ref-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ref-table thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ref-table th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .ref-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    font-size: 13px;
+  }
+
+  .ref-table tr:last-child td { border-bottom: none; }
+  .ref-table tr:hover td { background: var(--surface2); }
+
+  .td-mono {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+  .tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .tag-rest    { background: rgba(73,204,144,.15); color: #49cc90; }
+  .tag-graphql { background: rgba(229,0,127,.15); color: #e5007f; }
+  .tag-grpc    { background: rgba(88,166,255,.15); color: var(--accent); }
+  .tag-soap    { background: rgba(210,153,34,.15); color: var(--yellow); }
+  .tag-ws      { background: rgba(57,208,216,.15); color: var(--cyan); }
+  .tag-sse     { background: rgba(188,140,255,.15); color: var(--purple); }
+  .tag-webhook { background: rgba(247,120,186,.15); color: var(--pink); }
+  .tag-kafka   { background: rgba(235,119,52,.15); color: #eb7734; }
+  .tag-rabbit  { background: rgba(255,102,0,.15); color: #ff6600; }
+  .tag-file    { background: rgba(193,43,48,.15); color: #c12b30; }
+
+  /* ── Infra panel ────────────────────────────────────────────────────── */
+  .infra-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 56px;
+  }
+
+  .infra-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color .2s, background .2s;
+  }
+  .infra-card:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+  .infra-icon { font-size: 24px; }
+  .infra-info { min-width: 0; }
+  .infra-name { font-weight: 600; font-size: 13px; }
+  .infra-url  { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .infra-creds { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Quick start box ──────────────────────────────────────────────── */
+  .quickstart {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 56px;
+  }
+
+  .qs-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    overflow-x: auto;
+  }
+
+  .qs-tab {
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color .2s, border-color .2s;
+  }
+  .qs-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .qs-content { display: none; padding: 24px; }
+  .qs-content.active { display: block; }
+
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: #e6edf3;
+  }
+
+  .c-comment { color: #8b949e; }
+  .c-cmd     { color: #79c0ff; }
+  .c-str     { color: #a5d6ff; }
+  .c-url     { color: #58a6ff; text-decoration: underline; }
+  .c-method  { color: #7ee787; }
+  .c-key     { color: #ffa657; }
+
+  /* ── Footer ─────────────────────────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ── Copy feedback ────────────────────────────────────────────────── */
+  .copied {
+    animation: flash .4s ease;
+  }
+  @keyframes flash {
+    0%,100% { background: rgba(73,204,144,.12); border-color: rgba(73,204,144,.35); color: #49cc90; }
+    50%      { background: rgba(73,204,144,.3); }
+  }
+
+  @media (max-width: 640px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .hero-stats { gap: 24px; }
+    .container  { padding: 32px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Hero ─────────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="hero-badge">⚡ Spring Boot 3.x · Java 21 · Production-Grade</div>
+  <h1>Spring API Reference Collection</h1>
+  <p>10 standalone reference projects covering every API pattern — REST, GraphQL, gRPC, SOAP, WebSocket, SSE, Webhook, Kafka, RabbitMQ, and File API.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><span class="hero-stat-num">10</span><span class="hero-stat-label">Projects</span></div>
+    <div class="hero-stat"><span class="hero-stat-num">4</span><span class="hero-stat-label">Docs per project</span></div>
+    <div class="hero-stat"><span class="hero-stat-num">JWT</span><span class="hero-stat-label">Auth on every API</span></div>
+    <div class="hero-stat"><span class="hero-stat-num">RFC 9457</span><span class="hero-stat-label">Error format</span></div>
+    <div class="hero-stat"><span class="hero-stat-num">Testcontainers</span><span class="hero-stat-label">Integration tests</span></div>
+  </div>
+</div>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<div class="container">
+
+  <!-- ── API Projects ──────────────────────────────────────────────────── -->
+  <div class="section-title">API Projects</div>
+  <div class="cards-grid">
+
+    <!-- 01 REST -->
+    <div class="card" style="--card-color:#49cc90">
+      <div class="card-header">
+        <div class="card-icon">🌐</div>
+        <div class="card-meta">
+          <div class="card-num">Project 01</div>
+          <div class="card-name">REST API</div>
+          <div class="card-port">localhost:8081</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Products, stock and users; login with refresh rotation and reuse detection, lockout, e-mail verification and reset; RBAC (ADMIN/MANAGER/USER), v1/v2 versioning, attachments, audit log, rate limiting, RFC 9457 errors.
+      </div>
+      <div class="card-tech">
+        <span class="pill">Spring MVC</span><span class="pill">JWT</span><span class="pill">BCrypt</span>
+        <span class="pill">Redis Cache</span><span class="pill">Flyway</span><span class="pill">Bucket4j</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-swagger" href="http://localhost:8081/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8081/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+        <a class="btn btn-copy" onclick="copyUrl('http://localhost:8081/api-docs', this)">
+          📋 /api-docs
+        </a>
+      </div>
+    </div>
+
+    <!-- 02 GraphQL -->
+    <div class="card" style="--card-color:#e5007f">
+      <div class="card-header">
+        <div class="card-icon">◈</div>
+        <div class="card-meta">
+          <div class="card-num">Project 02</div>
+          <div class="card-name">GraphQL</div>
+          <div class="card-port">localhost:8082</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Queries, mutations, subscriptions (real-time via WebSocket). DataLoader for N+1 prevention. Custom scalars: DateTime, BigDecimal, UUID.
+      </div>
+      <div class="card-tech">
+        <span class="pill">Spring GraphQL</span><span class="pill">STOMP</span>
+        <span class="pill">DataLoader</span><span class="pill">Subscriptions</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-graphiql" href="http://localhost:8082/graphiql" target="_blank">
+          ◈ GraphiQL
+        </a>
+        <a class="btn btn-health" href="http://localhost:8082/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+        <a class="btn btn-copy" onclick="copyUrl('http://localhost:8082/graphql', this)">
+          📋 /graphql
+        </a>
+      </div>
+    </div>
+
+    <!-- 03 SOAP -->
+    <div class="card" style="--card-color:#d29922">
+      <div class="card-header">
+        <div class="card-icon">📨</div>
+        <div class="card-meta">
+          <div class="card-num">Project 03</div>
+          <div class="card-name">SOAP / WSDL</div>
+          <div class="card-port">localhost:8083</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Contract-first SOAP web services with XSD validation, auto-generated WSDL, SOAP Faults, and JAXB marshalling.
+      </div>
+      <div class="card-tech">
+        <span class="pill">Spring-WS</span><span class="pill">WSDL</span>
+        <span class="pill">XSD</span><span class="pill">JAXB</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-swagger" href="http://localhost:8083/ws/customers.wsdl" target="_blank">
+          📄 WSDL
+        </a>
+        <a class="btn btn-health" href="http://localhost:8083/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+        <a class="btn btn-copy" onclick="copyUrl('http://localhost:8083/ws', this)">
+          📋 /ws endpoint
+        </a>
+      </div>
+    </div>
+
+    <!-- 04 gRPC -->
+    <div class="card" style="--card-color:#58a6ff">
+      <div class="card-header">
+        <div class="card-icon">⚡</div>
+        <div class="card-meta">
+          <div class="card-num">Project 04</div>
+          <div class="card-name">gRPC</div>
+          <div class="card-port">localhost:8084 · gRPC :9095</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        All 4 call types: unary, server-streaming, client-streaming, bidirectional. JWT interceptor, status-code mapping, reflection for grpcurl (port 9095).
+      </div>
+      <div class="card-tech">
+        <span class="pill">Protobuf 3</span><span class="pill">Unary</span>
+        <span class="pill">Server Stream</span><span class="pill">Client Stream</span><span class="pill">Bidi</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-swagger" href="http://localhost:8084/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8084/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+        <a class="btn btn-copy" onclick="copyUrl('localhost:9095', this)">
+          📋 gRPC :9095
+        </a>
+      </div>
+    </div>
+
+    <!-- 05 WebSocket -->
+    <div class="card" style="--card-color:#39d0d8">
+      <div class="card-header">
+        <div class="card-icon">🔌</div>
+        <div class="card-meta">
+          <div class="card-num">Project 05</div>
+          <div class="card-name">WebSocket / STOMP</div>
+          <div class="card-port">localhost:8085</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Real-time multi-room chat, private DMs, presence tracking, server-push announcements. Built-in live UI with frame log and latency ping.
+      </div>
+      <div class="card-tech">
+        <span class="pill">STOMP</span><span class="pill">SockJS</span>
+        <span class="pill">Presence</span><span class="pill">Redis Pub/Sub</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-ui" href="http://localhost:8085" target="_blank">
+          🖥 Live UI
+        </a>
+        <a class="btn btn-swagger" href="http://localhost:8085/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8085/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+      </div>
+    </div>
+
+    <!-- 06 SSE -->
+    <div class="card" style="--card-color:#bc8cff">
+      <div class="card-header">
+        <div class="card-icon">📡</div>
+        <div class="card-meta">
+          <div class="card-num">Project 06</div>
+          <div class="card-name">Server-Sent Events</div>
+          <div class="card-port">localhost:8086</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Three live streams: real-time JVM metrics chart, notification feed, audit trail. Built-in dashboard with Chart.js visualisation and REST controls.
+      </div>
+      <div class="card-tech">
+        <span class="pill">SseEmitter</span><span class="pill">EventSource</span>
+        <span class="pill">Chart.js</span><span class="pill">@Scheduled</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-ui" href="http://localhost:8086" target="_blank">
+          🖥 Live Dashboard
+        </a>
+        <a class="btn btn-swagger" href="http://localhost:8086/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8086/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+      </div>
+    </div>
+
+    <!-- 07 Webhook -->
+    <div class="card" style="--card-color:#f778ba">
+      <div class="card-header">
+        <div class="card-icon">🔗</div>
+        <div class="card-meta">
+          <div class="card-num">Project 07</div>
+          <div class="card-name">Webhooks</div>
+          <div class="card-port">localhost:8087</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Outgoing: signed deliveries, exponential backoff, dead-letter queue and replay, SSRF protection. Incoming: verified, idempotent GitHub, Stripe and partner receivers.
+      </div>
+      <div class="card-tech">
+        <span class="pill">HMAC-SHA256</span><span class="pill">SSRF Guard</span>
+        <span class="pill">Retry</span><span class="pill">DLQ</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-swagger" href="http://localhost:8087/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8087/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+        <a class="btn btn-copy" onclick="copyUrl('http://localhost:8087/api/webhooks/endpoints', this)">
+          📋 Endpoints API
+        </a>
+      </div>
+    </div>
+
+    <!-- 08 Kafka -->
+    <div class="card" style="--card-color:#eb7734">
+      <div class="card-header">
+        <div class="card-icon">📨</div>
+        <div class="card-meta">
+          <div class="card-num">Project 08</div>
+          <div class="card-name">Apache Kafka</div>
+          <div class="card-port">localhost:8088 · Kafka :9092</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Transactional outbox, idempotent consumers, retries with backoff, dead-letter topics captured and replayable, versioned events with upcasting. Kafka UI included.
+      </div>
+      <div class="card-tech">
+        <span class="pill">Outbox</span><span class="pill">RetryableTopic</span>
+        <span class="pill">DLT</span><span class="pill">Confluent</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-kafka" href="http://localhost:8080" target="_blank">
+          📊 Kafka UI
+        </a>
+        <a class="btn btn-swagger" href="http://localhost:8088/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8088/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+      </div>
+    </div>
+
+    <!-- 09 RabbitMQ -->
+    <div class="card" style="--card-color:#ff6600">
+      <div class="card-header">
+        <div class="card-icon">🐇</div>
+        <div class="card-meta">
+          <div class="card-num">Project 09</div>
+          <div class="card-name">RabbitMQ</div>
+          <div class="card-port">localhost:8089 · AMQP :5672</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Direct, topic, fanout and headers exchanges, request/reply, publisher confirms and returns, manual acks, delayed retries via TTL queue, parking lot with replay.
+      </div>
+      <div class="card-tech">
+        <span class="pill">Direct</span><span class="pill">Topic</span>
+        <span class="pill">Fanout</span><span class="pill">Headers</span><span class="pill">DLQ</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-mq" href="http://localhost:15672" target="_blank">
+          🐇 Management UI
+        </a>
+        <a class="btn btn-swagger" href="http://localhost:8089/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8089/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+      </div>
+    </div>
+
+    <!-- 10 File API -->
+    <div class="card" style="--card-color:#c12b30">
+      <div class="card-header">
+        <div class="card-icon">📁</div>
+        <div class="card-meta">
+          <div class="card-num">Project 10</div>
+          <div class="card-name">File API</div>
+          <div class="card-port">localhost:8090 · MinIO :9000</div>
+        </div>
+      </div>
+      <div class="card-desc">
+        Upload/download/preview/version. MinIO (S3-compatible), AWS S3, Azure Blob, local adapters. Apache Tika MIME detection, SHA-256 checksums, auto-thumbnails, virus scanning, pre-signed URLs.
+      </div>
+      <div class="card-tech">
+        <span class="pill">MinIO</span><span class="pill">AWS SDK v2</span>
+        <span class="pill">Tika</span><span class="pill">ClamAV</span><span class="pill">Thumbnail</span>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-minio" href="http://localhost:9001" target="_blank">
+          🪣 MinIO Console
+        </a>
+        <a class="btn btn-swagger" href="http://localhost:8090/swagger-ui.html" target="_blank">
+          📄 Swagger UI
+        </a>
+        <a class="btn btn-health" href="http://localhost:8090/actuator/health" target="_blank">
+          ❤️ Health
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Quick Reference Table ──────────────────────────────────────────── -->
+  <div class="section-title">Quick Reference</div>
+  <div class="ref-table-wrap">
+    <table class="ref-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Project</th>
+          <th>Type</th>
+          <th>Port</th>
+          <th>Swagger / Docs</th>
+          <th>Live UI</th>
+          <th>Auth</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">01</td>
+          <td><strong>REST API</strong></td>
+          <td><span class="tag tag-rest">REST</span></td>
+          <td class="td-mono">8081</td>
+          <td><a href="http://localhost:8081/swagger-ui.html" target="_blank" style="color:var(--accent)">:8081/swagger-ui.html</a></td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--green);font-size:11px">JWT login + refresh, RBAC</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">02</td>
+          <td><strong>GraphQL</strong></td>
+          <td><span class="tag tag-graphql">GraphQL</span></td>
+          <td class="td-mono">8082</td>
+          <td><a href="http://localhost:8082/graphiql" target="_blank" style="color:var(--accent)">:8082/graphiql</a></td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--green);font-size:11px">JWT + @PreAuthorize</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">03</td>
+          <td><strong>SOAP</strong></td>
+          <td><span class="tag tag-soap">SOAP</span></td>
+          <td class="td-mono">8083</td>
+          <td><a href="http://localhost:8083/ws/customers.wsdl" target="_blank" style="color:var(--accent)">:8083/ws/customers.wsdl</a></td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--green);font-size:11px">JWT + role checks</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">04</td>
+          <td><strong>gRPC</strong></td>
+          <td><span class="tag tag-grpc">gRPC</span></td>
+          <td class="td-mono">8084 / 9095</td>
+          <td><a href="http://localhost:8084/swagger-ui.html" target="_blank" style="color:var(--accent)">:8084/swagger-ui.html</a></td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--green);font-size:11px">JWT metadata interceptor</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">05</td>
+          <td><strong>WebSocket</strong></td>
+          <td><span class="tag tag-ws">WebSocket</span></td>
+          <td class="td-mono">8085</td>
+          <td><a href="http://localhost:8085/swagger-ui.html" target="_blank" style="color:var(--accent)">:8085/swagger-ui.html</a></td>
+          <td><a href="http://localhost:8085" target="_blank" style="color:var(--cyan)">:8085/ ↗</a></td>
+          <td style="color:var(--green);font-size:11px">JWT on STOMP CONNECT</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">06</td>
+          <td><strong>SSE</strong></td>
+          <td><span class="tag tag-sse">SSE</span></td>
+          <td class="td-mono">8086</td>
+          <td><a href="http://localhost:8086/swagger-ui.html" target="_blank" style="color:var(--accent)">:8086/swagger-ui.html</a></td>
+          <td><a href="http://localhost:8086" target="_blank" style="color:var(--purple)">:8086/ ↗</a></td>
+          <td style="color:var(--green);font-size:11px">JWT (header or access_token)</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">07</td>
+          <td><strong>Webhooks</strong></td>
+          <td><span class="tag tag-webhook">Webhook</span></td>
+          <td class="td-mono">8087</td>
+          <td><a href="http://localhost:8087/swagger-ui.html" target="_blank" style="color:var(--accent)">:8087/swagger-ui.html</a></td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--green);font-size:11px">JWT (admin) · HMAC (receivers)</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">08</td>
+          <td><strong>Kafka</strong></td>
+          <td><span class="tag tag-kafka">Kafka</span></td>
+          <td class="td-mono">8088 / 9092</td>
+          <td><a href="http://localhost:8088/swagger-ui.html" target="_blank" style="color:var(--accent)">:8088/swagger-ui.html</a></td>
+          <td><a href="http://localhost:8080" target="_blank" style="color:#eb7734">Kafka UI ↗</a></td>
+          <td style="color:var(--green);font-size:11px">JWT + RBAC</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">09</td>
+          <td><strong>RabbitMQ</strong></td>
+          <td><span class="tag tag-rabbit">AMQP</span></td>
+          <td class="td-mono">8089 / 5672</td>
+          <td><a href="http://localhost:8089/swagger-ui.html" target="_blank" style="color:var(--accent)">:8089/swagger-ui.html</a></td>
+          <td><a href="http://localhost:15672" target="_blank" style="color:#ff6600">Mgmt UI ↗</a></td>
+          <td style="color:var(--green);font-size:11px">JWT + RBAC</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted);font-family:var(--mono)">10</td>
+          <td><strong>File API</strong></td>
+          <td><span class="tag tag-file">Files</span></td>
+          <td class="td-mono">8090 / 9000</td>
+          <td><a href="http://localhost:8090/swagger-ui.html" target="_blank" style="color:var(--accent)">:8090/swagger-ui.html</a></td>
+          <td><a href="http://localhost:9001" target="_blank" style="color:#c12b30">MinIO ↗</a></td>
+          <td style="color:var(--green);font-size:11px">JWT + ownership</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Infrastructure ────────────────────────────────────────────────── -->
+  <div class="section-title">Shared Infrastructure</div>
+  <div class="infra-grid">
+    <a class="infra-card" href="http://localhost:5050" target="_blank">
+      <div class="infra-icon">🐘</div>
+      <div class="infra-info">
+        <div class="infra-name">pgAdmin</div>
+        <div class="infra-url">localhost:5050</div>
+        <div class="infra-creds">admin@example.com / admin</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:8080" target="_blank">
+      <div class="infra-icon">📊</div>
+      <div class="infra-info">
+        <div class="infra-name">Kafka UI</div>
+        <div class="infra-url">localhost:8080</div>
+        <div class="infra-creds">Browse topics &amp; consumer groups</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:15672" target="_blank">
+      <div class="infra-icon">🐇</div>
+      <div class="infra-info">
+        <div class="infra-name">RabbitMQ Management</div>
+        <div class="infra-url">localhost:15672</div>
+        <div class="infra-creds">guest / guest</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:9001" target="_blank">
+      <div class="infra-icon">🪣</div>
+      <div class="infra-info">
+        <div class="infra-name">MinIO Console</div>
+        <div class="infra-url">localhost:9001</div>
+        <div class="infra-creds">minioadmin / minioadmin</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:16686" target="_blank">
+      <div class="infra-icon">🔍</div>
+      <div class="infra-info">
+        <div class="infra-name">Jaeger Tracing</div>
+        <div class="infra-url">localhost:16686</div>
+        <div class="infra-creds">Distributed trace viewer</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:3000" target="_blank">
+      <div class="infra-icon">📊</div>
+      <div class="infra-info">
+        <div class="infra-name">Grafana</div>
+        <div class="infra-url">localhost:3000</div>
+        <div class="infra-creds">admin / admin — 2 dashboards pre-loaded</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:9090" target="_blank">
+      <div class="infra-icon">🔥</div>
+      <div class="infra-info">
+        <div class="infra-name">Prometheus</div>
+        <div class="infra-url">localhost:9090</div>
+        <div class="infra-creds">Scrapes all 10 apps + infra</div>
+      </div>
+    </a>
+    <a class="infra-card" href="http://localhost:9093" target="_blank">
+      <div class="infra-icon">🔔</div>
+      <div class="infra-info">
+        <div class="infra-name">Alertmanager</div>
+        <div class="infra-url">localhost:9093</div>
+        <div class="infra-creds">Security + health alerts</div>
+      </div>
+    </a>
+    <div class="infra-card" style="cursor:default">
+      <div class="infra-icon">🔴</div>
+      <div class="infra-info">
+        <div class="infra-name">Redis</div>
+        <div class="infra-url">localhost:6379</div>
+        <div class="infra-creds">Cache + rate limiting (proj 01)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── User guides ─────────────────────────────────────────────────── -->
+  <div class="section-title">User guides</div>
+  <p style="color:var(--muted);margin:0 0 24px;line-height:1.7">Step-by-step scenarios and a full reference of every endpoint, input rule, response and error (open from your copy of the repository): <a href="../01-springboot-rest-api-reference/USER_GUIDE.md" style="color:var(--accent)">REST API</a> · <a href="../02-springboot-graphql-reference/USER_GUIDE.md" style="color:var(--accent)">GraphQL</a> · <a href="../03-springboot-soap-reference/USER_GUIDE.md" style="color:var(--accent)">SOAP</a> · <a href="../04-springboot-grpc-reference/USER_GUIDE.md" style="color:var(--accent)">gRPC</a> · <a href="../05-springboot-websocket-reference/USER_GUIDE.md" style="color:var(--accent)">WebSocket</a> · <a href="../06-springboot-sse-reference/USER_GUIDE.md" style="color:var(--accent)">SSE</a> · <a href="../07-springboot-webhook-reference/USER_GUIDE.md" style="color:var(--accent)">Webhooks</a> · <a href="../08-springboot-kafka-reference/USER_GUIDE.md" style="color:var(--accent)">Kafka</a> · <a href="../09-springboot-rabbitmq-reference/USER_GUIDE.md" style="color:var(--accent)">RabbitMQ</a> · <a href="../10-springboot-file-api-reference/USER_GUIDE.md" style="color:var(--accent)">File API</a></p>
+
+  <!-- ── Quick Start ────────────────────────────────────────────────────── -->
+  <div class="section-title">Quick Start</div>
+  <div class="quickstart">
+    <div class="qs-tabs">
+      <button class="qs-tab active" onclick="showTab('all', this)">All infra</button>
+      <button class="qs-tab" onclick="showTab('rest', this)">REST API</button>
+      <button class="qs-tab" onclick="showTab('graphql', this)">GraphQL</button>
+      <button class="qs-tab" onclick="showTab('kafka', this)">Kafka</button>
+      <button class="qs-tab" onclick="showTab('rabbit', this)">RabbitMQ</button>
+      <button class="qs-tab" onclick="showTab('file', this)">File API</button>
+      <button class="qs-tab" onclick="showTab('curl', this)">cURL examples</button>
+    </div>
+
+    <div class="qs-content active" id="tab-all">
+<pre><span class="c-comment"># Start all shared infrastructure (one command, all 10 projects)</span>
+<span class="c-cmd">make</span> infra-up
+
+<span class="c-comment"># Then run any project with hot reload:</span>
+<span class="c-cmd">make</span> dev <span class="c-key">PROJECT</span>=1   <span class="c-comment"># REST API on :8081</span>
+<span class="c-cmd">make</span> dev <span class="c-key">PROJECT</span>=8   <span class="c-comment"># Kafka on :8088</span>
+
+<span class="c-comment"># Or run all infrastructure + specific project docker compose:</span>
+<span class="c-cmd">docker compose</span> -f docker-compose.infra.yml up -d
+<span class="c-cmd">cd</span> 08-springboot-kafka-reference
+<span class="c-cmd">mvn</span> spring-boot:run</pre>
+    </div>
+
+    <div class="qs-content" id="tab-rest">
+<pre><span class="c-comment"># 1. Log in (project 01 has its own user store)</span>
+TOKEN=$(curl -s -X POST http://localhost:8081/api/v1/auth/login -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;Admin@123!&quot;}&#x27; | jq -r .accessToken)
+
+<span class="c-comment"># 2. Create a product (ADMIN / MANAGER)</span>
+curl -s -X POST http://localhost:8081/api/v1/products -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;sku&quot;:&quot;DEMO-001&quot;,&quot;name&quot;:&quot;Demo Widget&quot;,&quot;price&quot;:29.99,&quot;stockQuantity&quot;:100,&quot;category&quot;:&quot;Electronics&quot;}&#x27;
+
+<span class="c-comment"># 3. Public search, v1 and v2 representations</span>
+curl -s &#x27;http://localhost:8081/api/v1/products?category=Electronics&amp;page=0&amp;size=5&amp;sort=price,asc&#x27;
+curl -s &#x27;http://localhost:8081/api/v2/products?page=0&amp;size=5&#x27;
+
+<span class="c-comment"># 4. Swagger UI</span>
+open http://localhost:8081/swagger-ui.html</pre>
+    </div>
+
+    <div class="qs-content" id="tab-graphql">
+<pre><span class="c-comment"># GraphiQL (add header {&quot;Authorization&quot;:&quot;Bearer &lt;token&gt;&quot;})</span>
+open http://localhost:8082/graphiql
+
+TOKEN=$(curl -s -X POST http://localhost:8082/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;alice&quot;,&quot;password&quot;:&quot;Alice@123!&quot;}&#x27; | jq -r .accessToken)
+curl -s http://localhost:8082/graphql -H &quot;Authorization: Bearer $TOKEN&quot; -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;query&quot;:&quot;{ products(page:0,size:5,filter:{inStock:true}) { content { id name price stock } pageInfo { totalElements } } }&quot;}&#x27; | jq .
+
+<span class="c-comment"># Subscriptions over WebSocket: ws://localhost:8082/graphql-ws</span></pre>
+    </div>
+
+    <div class="qs-content" id="tab-kafka">
+<pre>TOKEN=$(curl -s -X POST http://localhost:8088/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;alice&quot;,&quot;password&quot;:&quot;Alice@123!&quot;}&#x27; | jq -r .accessToken)
+ADMIN=$(curl -s -X POST http://localhost:8088/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;Admin@123!&quot;}&#x27; | jq -r .accessToken)
+
+<span class="c-comment"># Place an order → order.created via the transactional outbox</span>
+curl -s -X POST http://localhost:8088/api/orders -H &quot;Authorization: Bearer $TOKEN&quot; -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;customerId&quot;:&quot;c-1&quot;,&quot;currency&quot;:&quot;EUR&quot;,&quot;lines&quot;:[{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;quantity&quot;:2,&quot;unitPriceCents&quot;:1500}]}&#x27;
+<span class="c-comment"># customerId &quot;flaky-…&quot; → retried then dead-lettered · &quot;invalid-…&quot; → dead-lettered at once</span>
+
+<span class="c-comment"># Dead letters: inspect and replay</span>
+curl -s http://localhost:8088/api/kafka/dlq -H &quot;Authorization: Bearer $ADMIN&quot;
+curl -s -X POST http://localhost:8088/api/kafka/dlq/{id}/replay -H &quot;Authorization: Bearer $ADMIN&quot;
+
+open http://localhost:8080   # Kafka UI</pre>
+    </div>
+
+    <div class="qs-content" id="tab-rabbit">
+<pre>TOKEN=$(curl -s -X POST http://localhost:8089/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;alice&quot;,&quot;password&quot;:&quot;Alice@123!&quot;}&#x27; | jq -r .accessToken)
+
+<span class="c-comment"># Topic exchange: notify.&lt;channel&gt;.&lt;severity&gt;</span>
+curl -s -X POST http://localhost:8089/api/messages/notifications -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;channel&quot;:&quot;sms&quot;,&quot;severity&quot;:&quot;critical&quot;,&quot;recipient&quot;:&quot;+331234&quot;,&quot;text&quot;:&quot;DB down&quot;}&#x27;
+
+<span class="c-comment"># Request/reply over RabbitMQ</span>
+curl -s -X POST http://localhost:8089/api/messages/rpc/price -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;quantity&quot;:10}&#x27;
+
+<span class="c-comment"># Parking lot (ADMIN)</span>
+curl -s http://localhost:8089/api/rabbitmq/parking -H &quot;Authorization: Bearer $ADMIN&quot;
+
+open http://localhost:15672   # guest / guest</pre>
+    </div>
+
+    <div class="qs-content" id="tab-file">
+<pre>TOKEN=$(curl -s -X POST http://localhost:8090/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;alice&quot;,&quot;password&quot;:&quot;Alice@123!&quot;}&#x27; | jq -r .accessToken)
+
+<span class="c-comment"># Upload (type detected from content, scanned, thumbnail for images)</span>
+curl -s -X POST http://localhost:8090/api/files -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -F file=@photo.jpg -F tags=holiday -F tags=2024
+
+<span class="c-comment"># Download (ETag + Range supported), preview, thumbnail</span>
+curl -s -O -J http://localhost:8090/api/files/{id}/content -H &quot;Authorization: Bearer $TOKEN&quot;
+curl -s -H &#x27;Range: bytes=0-1023&#x27; http://localhost:8090/api/files/{id}/content -H &quot;Authorization: Bearer $TOKEN&quot; -o part.bin
+
+<span class="c-comment"># Presigned link straight to MinIO, integrity check</span>
+curl -s &#x27;http://localhost:8090/api/files/{id}/download-url?ttlMinutes=15&#x27; -H &quot;Authorization: Bearer $TOKEN&quot;
+curl -s http://localhost:8090/api/files/{id}/verify -H &quot;Authorization: Bearer $TOKEN&quot;
+
+open http://localhost:9001   # MinIO console, minioadmin / minioadmin</pre>
+    </div>
+
+    <div class="qs-content" id="tab-curl">
+<pre><span class="c-comment"># ── Webhooks (ADMIN): register an endpoint, publish an event ──</span>
+ADMIN=$(curl -s -X POST http://localhost:8087/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;Admin@123!&quot;}&#x27; | jq -r .accessToken)
+curl -s -X POST http://localhost:8087/api/webhooks/endpoints -H &quot;Authorization: Bearer $ADMIN&quot; \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;name&quot;:&quot;demo&quot;,&quot;url&quot;:&quot;https://webhook.site/&lt;id&gt;&quot;,&quot;events&quot;:[&quot;order.completed&quot;]}&#x27;
+curl -s -X POST http://localhost:8087/api/webhooks/events -H &quot;Authorization: Bearer $ADMIN&quot; \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;type&quot;:&quot;order.completed&quot;,&quot;data&quot;:{&quot;orderId&quot;:&quot;o-1&quot;}}&#x27;
+
+<span class="c-comment"># ── gRPC (token from the HTTP port) ──</span>
+GT=$(curl -s -X POST http://localhost:8084/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;Admin@123!&quot;}&#x27; | jq -r .accessToken)
+grpcurl -plaintext localhost:9095 list
+grpcurl -plaintext -H &quot;authorization: Bearer $GT&quot; -d &#x27;{&quot;limit&quot;:5}&#x27; localhost:9095 reference.product.v1.ProductService/ListProducts
+
+<span class="c-comment"># ── SSE: follow notifications, then send one as admin ──</span>
+ST=$(curl -s -X POST http://localhost:8086/api/v1/auth/token -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;Admin@123!&quot;}&#x27; | jq -r .accessToken)
+curl -N http://localhost:8086/api/v1/sse/notifications -H &quot;Authorization: Bearer $ST&quot; &amp;
+curl -s -X POST http://localhost:8086/admin/notifications -H &quot;Authorization: Bearer $ST&quot; \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;message&quot;:&quot;Deploy complete&quot;,&quot;level&quot;:&quot;SUCCESS&quot;}&#x27;
+
+<span class="c-comment"># ── WebSocket: open the live UI in two browsers (alice and bob) ──</span>
+open http://localhost:8085</pre>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  <p>Spring API Reference Collection · Java 21 · Spring Boot 3.3 · 10 projects · each with README, architecture, security, deployment and troubleshooting docs</p>
+  <p style="margin-top:8px">
+    <a href="http://localhost:8081/swagger-ui.html" target="_blank">REST Swagger</a> ·
+    <a href="http://localhost:8082/graphiql" target="_blank">GraphiQL</a> ·
+    <a href="http://localhost:8085" target="_blank">WebSocket UI</a> ·
+    <a href="http://localhost:8086" target="_blank">SSE Dashboard</a> ·
+    <a href="http://localhost:8080" target="_blank">Kafka UI</a> ·
+    <a href="http://localhost:15672" target="_blank">RabbitMQ</a> ·
+    <a href="http://localhost:9001" target="_blank">MinIO</a> ·
+    <a href="http://localhost:16686" target="_blank">Jaeger</a>
+  </p>
+</footer>
+
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('.qs-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.qs-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function copyUrl(url, btn) {
+  navigator.clipboard.writeText(url).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+  });
+}
+</script>
+
+</body>
+</html>

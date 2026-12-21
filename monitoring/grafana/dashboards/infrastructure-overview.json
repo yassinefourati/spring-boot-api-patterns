@@ -1,0 +1,120 @@
+{
+  "title": "Spring API Reference — Infrastructure",
+  "uid": "spring-infra-overview",
+  "version": 1,
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["infrastructure", "kafka", "rabbitmq", "minio"],
+  "panels": [
+    {
+      "id": 1, "type": "row",
+      "title": "🗄️ Database",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }
+    },
+    {
+      "id": 2, "type": "stat",
+      "title": "DB Connections (active)",
+      "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
+      "targets": [{ "expr": "hikaricp_connections_active", "legendFormat": "{{pool}}" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":8},{"color":"red","value":10}] } } }
+    },
+    {
+      "id": 3, "type": "stat",
+      "title": "DB Connections (pending)",
+      "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+      "targets": [{ "expr": "hikaricp_connections_pending", "legendFormat": "{{pool}}" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"red","value":1}] } } }
+    },
+    {
+      "id": 4, "type": "timeseries",
+      "title": "DB Connection Pool",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "hikaricp_connections_active", "legendFormat": "active" },
+        { "expr": "hikaricp_connections_idle",   "legendFormat": "idle" },
+        { "expr": "hikaricp_connections_pending","legendFormat": "pending" }
+      ]
+    },
+    {
+      "id": 5, "type": "timeseries",
+      "title": "DB Query Duration (p99 ms)",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "histogram_quantile(0.99, rate(spring_data_repository_invocations_seconds_bucket[5m])) * 1000",
+        "legendFormat": "{{repository}} p99ms"
+      }]
+    },
+    {
+      "id": 6, "type": "row",
+      "title": "📨 Kafka",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 1 }
+    },
+    {
+      "id": 7, "type": "timeseries",
+      "title": "Kafka Producer Records Sent/s",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "targets": [{ "expr": "rate(kafka_producer_record_send_total[1m])", "legendFormat": "records/s" }]
+    },
+    {
+      "id": 8, "type": "timeseries",
+      "title": "Kafka Consumer Lag",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "targets": [{ "expr": "kafka_consumer_fetch_manager_records_lag_max", "legendFormat": "{{topic}} lag" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":100},{"color":"red","value":1000}] } } }
+    },
+    {
+      "id": 9, "type": "row",
+      "title": "🐇 RabbitMQ",
+      "gridPos": { "x": 0, "y": 22, "w": 24, "h": 1 }
+    },
+    {
+      "id": 10, "type": "stat",
+      "title": "Messages Published (1h)",
+      "gridPos": { "x": 0, "y": 23, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(rabbitmq_messages_published_total[1h]))" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
+    },
+    {
+      "id": 11, "type": "stat",
+      "title": "Messages Delivered (1h)",
+      "gridPos": { "x": 4, "y": 23, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(rabbitmq_messages_delivered_total[1h]))" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
+    },
+    {
+      "id": 12, "type": "timeseries",
+      "title": "RabbitMQ Queue Depth",
+      "gridPos": { "x": 0, "y": 27, "w": 12, "h": 8 },
+      "targets": [{ "expr": "rabbitmq_queue_messages", "legendFormat": "{{queue}}" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":100},{"color":"red","value":1000}] } } }
+    },
+    {
+      "id": 13, "type": "row",
+      "title": "🪣 MinIO Object Storage",
+      "gridPos": { "x": 0, "y": 35, "w": 24, "h": 1 }
+    },
+    {
+      "id": 14, "type": "stat",
+      "title": "Total Objects",
+      "gridPos": { "x": 0, "y": 36, "w": 4, "h": 4 },
+      "targets": [{ "expr": "minio_bucket_objects_count", "legendFormat": "objects" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"blue","value":0}] } } }
+    },
+    {
+      "id": 15, "type": "stat",
+      "title": "Storage Used (GB)",
+      "gridPos": { "x": 4, "y": 36, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(minio_bucket_usage_object_total) / 1073741824", "legendFormat": "GB used" }],
+      "fieldConfig": { "defaults": { "unit": "GB", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":10},{"color":"red","value":50}] } } }
+    },
+    {
+      "id": 16, "type": "timeseries",
+      "title": "MinIO API Requests/s",
+      "gridPos": { "x": 0, "y": 40, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "rate(minio_s3_requests_total{api=~\"PutObject|GetObject\"}[5m])", "legendFormat": "{{api}}/s" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+ALTER TABLE products ADD COLUMN sku VARCHAR(100);
+ALTER TABLE products ADD COLUMN category VARCHAR(100);
+ALTER TABLE products ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+ALTER TABLE products ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+UPDATE products SET sku = 'SKU-' || upper(substr(id::text, 1, 8)) WHERE sku IS NULL;
+ALTER TABLE products ALTER COLUMN sku SET NOT NULL;
+ALTER TABLE products ADD CONSTRAINT products_sku_unique UNIQUE (sku);
+ALTER TABLE products ADD CONSTRAINT products_stock_non_negative CHECK (stock >= 0);
+ALTER TABLE products ADD CONSTRAINT products_price_non_negative CHECK (price >= 0);
+CREATE INDEX idx_products_category ON products (category);

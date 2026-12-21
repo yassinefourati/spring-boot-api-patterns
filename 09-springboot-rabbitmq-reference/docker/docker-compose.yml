@@ -1,0 +1,44 @@
+# Standalone stack for this project: `docker compose -f docker/docker-compose.yml up --build`
+# App: http://localhost:8089  ·  Swagger: http://localhost:8089/swagger-ui.html
+# To run the app from your IDE instead, start only the dependencies:
+#   docker compose -f docker/docker-compose.yml up postgres rabbitmq
+name: ref-rabbitmq
+services:
+  app:
+    build: ..
+    ports: ["8089:8089"]
+    environment:
+      DB_HOST: "postgres"
+      DB_NAME: "rabbitmq_ref"
+      DB_USERNAME: "postgres"
+      DB_PASSWORD: "postgres"
+      JWT_SECRET: "${JWT_SECRET:-3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b}"
+      RABBITMQ_HOST: "rabbitmq"
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rabbitmq_ref
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5441:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rabbitmq_ref"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 20
+
+volumes:
+  pgdata:

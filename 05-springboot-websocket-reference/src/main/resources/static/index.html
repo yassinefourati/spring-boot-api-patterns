@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebSocket Reference — Live UI</title>
+
+<!-- SockJS + STOMP from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<style>
+  /* ── Reset & Base ────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #1a1d27;
+    --surface2:  #22263a;
+    --border:    #2e3350;
+    --accent:    #6c63ff;
+    --accent2:   #00d4aa;
+    --accent3:   #ff6b6b;
+    --accent4:   #ffd166;
+    --text:      #e2e8f0;
+    --muted:     #718096;
+    --online:    #48bb78;
+    --offline:   #fc8181;
+    --radius:    10px;
+    --font:      'Segoe UI', system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 56px 1fr;
+    overflow: hidden;
+  }
+
+  /* ── Top bar ─────────────────────────────────────────────────────── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+    z-index: 10;
+  }
+
+  header h1 { font-size: 16px; font-weight: 700; color: var(--accent); flex: 1; }
+
+  .conn-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 14px; font-size: 12px;
+  }
+  .conn-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--offline); transition: background .3s;
+  }
+  .conn-dot.live { background: var(--online); animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: .4; }
+  }
+
+  #connect-btn {
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; padding: 6px 16px; cursor: pointer; font-size: 13px;
+    transition: opacity .2s;
+  }
+  #connect-btn:hover { opacity: .85; }
+  #connect-btn.disconnect { background: var(--accent3); }
+
+  /* ── Username / room bar ─────────────────────────────────────────── */
+  .top-controls {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .top-controls input, .top-controls select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 13px; width: 130px;
+  }
+  .top-controls input:focus, .top-controls select:focus {
+    outline: none; border-color: var(--accent);
+  }
+
+  /* ── Main layout ─────────────────────────────────────────────────── */
+  main {
+    display: grid;
+    grid-template-columns: 240px 1fr 300px;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────────────────────── */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section { padding: 14px 16px 8px; }
+  .sidebar-label {
+    font-size: 10px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+
+  .room-list { display: flex; flex-direction: column; gap: 2px; }
+  .room-btn {
+    background: none; border: none; color: var(--text);
+    text-align: left; padding: 8px 10px; border-radius: 6px;
+    cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px;
+    transition: background .15s;
+  }
+  .room-btn:hover { background: var(--surface2); }
+  .room-btn.active { background: rgba(108,99,255,.2); color: var(--accent); }
+  .room-btn .room-icon { font-size: 16px; width: 20px; text-align: center; }
+  .room-unread {
+    margin-left: auto; background: var(--accent); color: #fff;
+    border-radius: 10px; font-size: 10px; padding: 1px 6px; min-width: 18px;
+    text-align: center; display: none;
+  }
+  .room-unread.has-count { display: block; }
+
+  .presence-list {
+    display: flex; flex-direction: column; gap: 4px;
+    flex: 1; overflow-y: auto; padding: 4px 16px 16px;
+  }
+  .presence-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px;
+  }
+  .presence-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .presence-name { font-size: 13px; flex: 1; }
+  .presence-status { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ── Chat area ───────────────────────────────────────────────────── */
+  .chat-area {
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  .chat-header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+  }
+  .chat-room-name { font-weight: 600; font-size: 15px; }
+  .chat-room-sub { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  /* Tabs */
+  .chat-tabs {
+    display: flex; gap: 0; border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .chat-tab {
+    padding: 10px 18px; font-size: 13px; cursor: pointer; border: none;
+    background: none; color: var(--muted); border-bottom: 2px solid transparent;
+    transition: color .2s, border-color .2s;
+  }
+  .chat-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .chat-tab:hover:not(.active) { color: var(--text); }
+
+  /* Messages */
+  .messages-wrap {
+    flex: 1; overflow-y: auto; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .messages-wrap::-webkit-scrollbar { width: 4px; }
+  .messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    display: flex; gap: 10px; align-items: flex-start;
+    animation: fadeIn .2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+  .msg.own { flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+
+  .msg-body { max-width: 70%; }
+  .msg.own .msg-body { align-items: flex-end; display: flex; flex-direction: column; }
+
+  .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 6px; align-items: center; }
+  .msg.own .msg-meta { flex-direction: row-reverse; }
+
+  .msg-bubble {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px 12px 12px 2px;
+    padding: 8px 12px; font-size: 13px; line-height: 1.5; word-break: break-word;
+  }
+  .msg.own .msg-bubble {
+    background: rgba(108,99,255,.2); border-color: rgba(108,99,255,.4);
+    border-radius: 12px 12px 2px 12px;
+  }
+
+  .msg-system {
+    text-align: center; font-size: 11px; color: var(--muted);
+    padding: 2px 0; font-style: italic;
+  }
+
+  .msg-announcement .msg-bubble {
+    background: rgba(255,107,107,.1); border-color: var(--accent3);
+    color: var(--accent3);
+  }
+  .msg-private .msg-bubble {
+    background: rgba(0,212,170,.1); border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* Chat input */
+  .chat-input-bar {
+    padding: 12px 20px; background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .chat-input-bar textarea {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; font-family: var(--font); resize: none;
+    min-height: 40px; max-height: 120px; line-height: 1.4;
+    transition: border-color .2s;
+  }
+  .chat-input-bar textarea:focus { outline: none; border-color: var(--accent); }
+  .chat-input-bar textarea::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; transition: opacity .2s, transform .1s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { opacity: .9; }
+  .send-btn:active { transform: scale(.95); }
+
+  /* Private msg target */
+  .private-target {
+    display: flex; align-items: center; gap: 8px; flex: 1;
+  }
+  .private-target input {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 13px; width: 120px;
+  }
+  .private-target input:focus { outline: none; border-color: var(--accent2); }
+
+  /* ── Right panel ─────────────────────────────────────────────────── */
+  .right-panel {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  .panel-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+  }
+  .panel-tab {
+    flex: 1; padding: 10px 4px; text-align: center; font-size: 12px;
+    cursor: pointer; border: none; background: none; color: var(--muted);
+    border-bottom: 2px solid transparent; transition: color .2s, border-color .2s;
+  }
+  .panel-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel-tab:hover:not(.active) { color: var(--text); }
+
+  .panel-content { display: none; flex: 1; overflow-y: auto; padding: 16px; flex-direction: column; gap: 10px; }
+  .panel-content.active { display: flex; }
+
+  /* Notifications */
+  .notif-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 12px;
+    font-size: 12px; animation: fadeIn .2s ease;
+  }
+  .notif-item.system { border-left: 3px solid var(--accent); }
+  .notif-item.user   { border-left: 3px solid var(--accent2); }
+  .notif-item.alert  { border-left: 3px solid var(--accent3); }
+  .notif-time { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+  /* Event log */
+  .log-item {
+    font-size: 11px; font-family: 'Cascadia Code', 'Fira Code', monospace;
+    padding: 5px 8px; border-radius: 4px; background: var(--surface2);
+    border: 1px solid var(--border); word-break: break-all;
+    animation: fadeIn .15s ease;
+  }
+  .log-item.send  { border-left: 3px solid var(--accent4); }
+  .log-item.recv  { border-left: 3px solid var(--accent2); }
+  .log-item.event { border-left: 3px solid var(--muted); }
+
+  /* Server push panel */
+  .push-form { display: flex; flex-direction: column; gap: 10px; }
+  .push-form label { font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block; }
+  .push-form input, .push-form select, .push-form textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: var(--font);
+  }
+  .push-form input:focus, .push-form select:focus, .push-form textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .push-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 8px 12px; cursor: pointer;
+    font-size: 12px; text-align: left; transition: border-color .2s, color .2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .push-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .push-divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+  /* Stats bar */
+  .stats-bar {
+    padding: 10px 20px; background: var(--surface2);
+    border-top: 1px solid var(--border);
+    display: flex; gap: 20px; font-size: 11px; color: var(--muted);
+  }
+  .stat { display: flex; align-items: center; gap: 5px; }
+  .stat strong { color: var(--text); font-weight: 600; }
+
+  /* Scrollbar for right panel */
+  .panel-content::-webkit-scrollbar { width: 4px; }
+  .panel-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Empty state */
+  .empty {
+    text-align: center; color: var(--muted); padding: 30px 0; font-size: 13px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* Tooltip */
+  [title] { cursor: help; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header>
+  <h1>⚡ WebSocket Reference</h1>
+  <a href="/swagger-ui.html" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(73,204,144,.12);border:1px solid rgba(73,204,144,.35);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:#49cc90;text-decoration:none" title="OpenAPI Documentation">📄 Swagger UI</a>
+
+  <div class="top-controls">
+    <input id="username-input" type="text" placeholder="Username" value="alice" autocomplete="username">
+    <input id="password-input" type="password" placeholder="Password" value="Alice@123!" autocomplete="current-password" title="Demo users: admin/Admin@123!, alice/Alice@123!, bob/Bob@123!">
+    <select id="room-select">
+      <option value="general">general</option>
+      <option value="engineering">engineering</option>
+      <option value="random">random</option>
+    </select>
+  </div>
+
+  <div class="conn-badge">
+    <div class="conn-dot" id="conn-dot"></div>
+    <span id="conn-status">Disconnected</span>
+  </div>
+
+  <button id="connect-btn">Connect</button>
+</header>
+
+<!-- ── Main ───────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Rooms</div>
+      <div class="room-list" id="room-list">
+        <button class="room-btn active" data-room="general" onclick="switchRoom('general', this)">
+          <span class="room-icon">#</span> general
+          <span class="room-unread" id="unread-general">0</span>
+        </button>
+        <button class="room-btn" data-room="engineering" onclick="switchRoom('engineering', this)">
+          <span class="room-icon">#</span> engineering
+          <span class="room-unread" id="unread-engineering">0</span>
+        </button>
+        <button class="room-btn" data-room="random" onclick="switchRoom('random', this)">
+          <span class="room-icon">#</span> random
+          <span class="room-unread" id="unread-random">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div class="sidebar-label">Online Now</div>
+      <div class="presence-list" id="presence-list">
+        <div class="empty" style="padding:10px 0">
+          <div>Connect to see users</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Chat area -->
+  <div class="chat-area">
+    <div class="chat-header">
+      <span class="chat-room-name" id="chat-room-title"># general</span>
+      <span class="chat-room-sub" id="msg-count">0 messages</span>
+    </div>
+
+    <div class="chat-tabs">
+      <button class="chat-tab active" onclick="switchTab('room', this)">Room Chat</button>
+      <button class="chat-tab" onclick="switchTab('private', this)">Private DM</button>
+      <button class="chat-tab" onclick="switchTab('announcements', this)">Announcements</button>
+    </div>
+
+    <!-- Room messages -->
+    <div class="messages-wrap" id="tab-room">
+      <div class="empty" id="room-empty">
+        <div class="empty-icon">💬</div>
+        <div>Connect and say something!</div>
+      </div>
+    </div>
+
+    <!-- Private DM messages -->
+    <div class="messages-wrap" id="tab-private" style="display:none">
+      <div class="empty" id="private-empty">
+        <div class="empty-icon">🔒</div>
+        <div>No direct messages yet</div>
+      </div>
+    </div>
+
+    <!-- Announcements -->
+    <div class="messages-wrap" id="tab-announcements" style="display:none">
+      <div class="empty" id="announce-empty">
+        <div class="empty-icon">📢</div>
+        <div>No announcements yet</div>
+      </div>
+    </div>
+
+    <!-- Input bar changes based on active tab -->
+    <div class="chat-input-bar" id="room-input-bar">
+      <textarea id="room-msg" placeholder="Message #general… (Enter to send, Shift+Enter for newline)" rows="1"
+        oninput="autoGrow(this)" onkeydown="handleRoomKey(event)"></textarea>
+      <button class="send-btn" onclick="sendRoomMessage()" title="Send message">➤</button>
+    </div>
+
+    <div class="chat-input-bar" id="private-input-bar" style="display:none">
+      <div class="private-target">
+        <input id="dm-target" type="text" placeholder="To: username">
+        <textarea id="dm-msg" placeholder="Private message… (Enter to send)" rows="1"
+          oninput="autoGrow(this)" onkeydown="handleDmKey(event)" style="flex:1; min-height:40px;
+          background:var(--surface2); border:1px solid var(--border); color:var(--text);
+          border-radius:10px; padding:10px 14px; font-size:13px; font-family:var(--font); resize:none;"></textarea>
+      </div>
+      <button class="send-btn" style="background:var(--accent2)" onclick="sendPrivateMessage()" title="Send DM">➤</button>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="right-panel">
+    <div class="panel-tabs">
+      <button class="panel-tab active" onclick="switchPanel('notifs', this)">Notifications</button>
+      <button class="panel-tab" onclick="switchPanel('log', this)">Frame Log</button>
+      <button class="panel-tab" onclick="switchPanel('push', this)">Server Push</button>
+    </div>
+
+    <!-- Notifications panel -->
+    <div class="panel-content active" id="panel-notifs">
+      <div class="empty" id="notif-empty">
+        <div class="empty-icon">🔔</div>
+        <div>No notifications</div>
+      </div>
+    </div>
+
+    <!-- Frame log panel -->
+    <div class="panel-content" id="panel-log">
+      <div class="empty" id="log-empty">
+        <div class="empty-icon">📋</div>
+        <div>WebSocket frames appear here</div>
+      </div>
+    </div>
+
+    <!-- Server push panel -->
+    <div class="panel-content" id="panel-push">
+      <div class="push-form">
+        <div>
+          <label>Broadcast announcement to ALL users</label>
+          <input id="announce-msg" type="text" placeholder="Server-wide announcement…">
+        </div>
+        <button class="push-btn" onclick="pushAnnouncement()">
+          📢 Send Announcement
+        </button>
+
+        <hr class="push-divider">
+
+        <div>
+          <label>Send notification to specific user</label>
+          <input id="push-target" type="text" placeholder="Username (e.g. alice)">
+          <input id="push-msg" type="text" placeholder="Notification text" style="margin-top:6px">
+          <select id="push-level" style="margin-top:6px">
+            <option value="INFO">INFO</option>
+            <option value="SUCCESS">SUCCESS</option>
+            <option value="WARN">WARN</option>
+            <option value="ERROR">ERROR</option>
+          </select>
+        </div>
+        <button class="push-btn" onclick="pushUserNotification()">
+          🎯 Send to User
+        </button>
+
+        <hr class="push-divider">
+
+        <div>
+          <label>Force-disconnect a user (closes all their sessions)</label>
+          <input id="kick-user" type="text" placeholder="Username (e.g. bob)">
+        </div>
+        <button class="push-btn" onclick="pushDisconnect()">
+          ⛔ Disconnect User
+        </button>
+        <div style="font-size:11px;opacity:.7;margin-top:8px">Admin actions need an ADMIN token — connect as <b>admin / Admin@123!</b>.</div>
+      </div>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-bar">
+      <div class="stat">📤 <strong id="stat-sent">0</strong> sent</div>
+      <div class="stat">📥 <strong id="stat-recv">0</strong> received</div>
+      <div class="stat">⏱ <strong id="stat-latency">—</strong>ms</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let stompClient = null;
+let connected   = false;
+let token       = null;
+let me          = null;
+let currentRoom = 'general';
+let currentTab  = 'room';
+let currentPanel = 'notifs';
+let pingTimer   = null;
+
+const messages   = { general: [], engineering: [], random: [] };
+const unread     = { general: 0, engineering: 0, random: 0 };
+const presence   = {};
+const colors     = ['#6c63ff','#00d4aa','#ff6b6b','#ffd166','#4ecdc4','#a29bfe','#fd79a8','#e17055'];
+
+let statSent = 0, statRecv = 0;
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function myName() { return me || document.getElementById('username-input').value.trim(); }
+function fmt(ts)  { return new Date(ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+function colorFor(name) { return colors[Math.abs([...String(name)].reduce((a,c)=>a+c.charCodeAt(0),0)) % colors.length]; }
+function initials(name)  { return String(name || '?').slice(0,2).toUpperCase(); }
+
+function avatar(name) {
+  const c = colorFor(name);
+  return `<div class="msg-avatar" style="background:${c}22;color:${c}">${escHtml(initials(name))}</div>`;
+}
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function scrollBottom(el) {
+  const e = typeof el === 'string' ? document.getElementById(el) : el;
+  if (e) e.scrollTop = e.scrollHeight;
+}
+
+function logFrame(dir, data) {
+  const logEl = document.getElementById('panel-log');
+  document.getElementById('log-empty')?.remove();
+  const d = document.createElement('div');
+  d.className = 'log-item ' + dir;
+  const label = dir === 'send' ? '▲ SEND' : dir === 'recv' ? '▼ RECV' : '● EVT';
+  const payload = typeof data === 'object' ? JSON.stringify(data) : String(data);
+  d.textContent = `${label} ${new Date().toLocaleTimeString()} ${payload.slice(0,200)}`;
+  logEl.appendChild(d);
+  while (logEl.children.length > 300) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+
+  if (dir === 'send') { statSent++; document.getElementById('stat-sent').textContent = statSent; }
+  if (dir === 'recv') { statRecv++; document.getElementById('stat-recv').textContent = statRecv; }
+}
+
+function setStatus(isConnected) {
+  connected = isConnected;
+  document.getElementById('conn-dot').classList.toggle('live', isConnected);
+  document.getElementById('conn-status').textContent = isConnected ? 'Connected as ' + me : 'Disconnected';
+  const btn = document.getElementById('connect-btn');
+  btn.textContent = isConnected ? 'Disconnect' : 'Connect';
+  btn.className = isConnected ? 'disconnect' : '';
+  btn.disabled = false;
+}
+
+/** fetch() with the bearer token; throws with the Problem Details "detail" on error. */
+async function api(path, options = {}) {
+  const headers = Object.assign({ 'Accept': 'application/json' }, options.headers || {});
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (options.body && typeof options.body !== 'string') {
+    headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(options.body);
+  }
+  const res = await fetch(path, Object.assign({}, options, { headers }));
+  const text = await res.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error((body && (body.detail || body.title)) || ('HTTP ' + res.status));
+  return body;
+}
+
+// ── Connection ────────────────────────────────────────────────────────────
+document.getElementById('connect-btn').addEventListener('click', () => {
+  connected ? disconnect() : connect();
+});
+
+async function connect() {
+  const username = document.getElementById('username-input').value.trim();
+  const password = document.getElementById('password-input').value;
+  if (!username || !password) return alert('Enter username and password');
+  const btn = document.getElementById('connect-btn');
+  btn.disabled = true;
+
+  // 1) Get a JWT over REST
+  try {
+    const t = await api('/api/v1/auth/token', { method: 'POST', body: { username, password } });
+    token = t.accessToken;
+    me = username;
+    logFrame('event', 'TOKEN issued, expires ' + t.expiresAt);
+  } catch (e) {
+    btn.disabled = false;
+    addNotification('Login failed: ' + e.message, 'user');
+    return alert('Login failed: ' + e.message);
+  }
+
+  // 2) Open the socket and authenticate the STOMP CONNECT frame with it
+  const room = document.getElementById('room-select').value;
+  currentRoom = room;
+  stompClient = Stomp.over(new SockJS('/ws'));
+  stompClient.debug = null;
+  stompClient.heartbeat.outgoing = 10000;
+  stompClient.heartbeat.incoming = 10000;
+
+  stompClient.connect(
+    { Authorization: 'Bearer ' + token },
+    () => {
+      setStatus(true);
+      logFrame('event', 'CONNECTED as ' + me);
+      subscribeGlobal();
+      subscribeToRoom(room);
+      joinRoom(room);
+      loadRoomHistory(room);
+      loadAnnouncements();
+      loadPresence();
+      startPing();
+    },
+    err => {
+      const text = (err && err.headers && err.headers.message) || String(err);
+      setStatus(false);
+      stopPing();
+      logFrame('event', 'ERROR: ' + text);
+      addNotification('Connection closed: ' + text, 'system');
+    }
+  );
+}
+
+function disconnect() {
+  if (!stompClient) return;
+  leaveRoom(currentRoom);
+  stopPing();
+  stompClient.disconnect(() => {
+    setStatus(false);
+    logFrame('event', 'DISCONNECTED');
+    Object.keys(presence).forEach(k => delete presence[k]);
+    renderPresence();
+  });
+}
+
+// ── Subscriptions ──────────────────────────────────────────────────────────
+let roomSub = null, roomPresenceSub = null;
+
+function parse(msg) {
+  const data = JSON.parse(msg.body);
+  logFrame('recv', data);
+  return data;
+}
+
+function subscribeGlobal() {
+  stompClient.subscribe('/topic/presence', msg => {
+    const d = parse(msg);
+    updatePresence(d.username, d.event === 'ONLINE');
+  });
+  stompClient.subscribe('/topic/activity', msg => {
+    const d = parse(msg);
+    addNotification('• ' + d.text, 'system');
+  });
+  stompClient.subscribe('/topic/announcements', msg => appendAnnouncement(parse(msg), true));
+  stompClient.subscribe('/user/queue/private', msg => {
+    const d = parse(msg);
+    appendPrivateMessage(d);
+    if (d.sender !== me) addNotification('DM from ' + d.sender + ': ' + d.content, 'user');
+  });
+  stompClient.subscribe('/user/queue/notifications', msg => {
+    const d = parse(msg);
+    addNotification('🔔 [' + d.level + '] ' + d.message + (d.from ? ' — ' + d.from : ''), 'user');
+  });
+  stompClient.subscribe('/user/queue/errors', msg => {
+    const d = parse(msg);
+    addNotification('⚠ ' + d.status + ' ' + d.code + ': ' + d.detail, 'user');
+  });
+  stompClient.subscribe('/user/queue/pong', msg => {
+    const d = parse(msg);
+    if (d.clientTs) document.getElementById('stat-latency').textContent = Date.now() - d.clientTs;
+  });
+}
+
+function subscribeToRoom(room) {
+  if (roomSub) roomSub.unsubscribe();
+  if (roomPresenceSub) roomPresenceSub.unsubscribe();
+  roomSub = stompClient.subscribe('/topic/chat/' + room, msg => appendRoomMessage(parse(msg), room));
+  roomPresenceSub = stompClient.subscribe('/topic/presence/' + room, msg => handleRoomPresence(parse(msg)));
+}
+
+// ── History (REST) ────────────────────────────────────────────────────────
+async function loadRoomHistory(room) {
+  try {
+    messages[room] = await api('/api/v1/rooms/' + encodeURIComponent(room) + '/messages?limit=50');
+    if (room === currentRoom) renderRoomMessages(room);
+  } catch (e) { addNotification('Could not load #' + room + ' history: ' + e.message, 'system'); }
+}
+
+async function loadAnnouncements() {
+  try {
+    const list = await api('/api/v1/announcements?limit=20');
+    document.getElementById('tab-announcements').innerHTML = '';
+    list.forEach(a => appendAnnouncement(a, false));
+  } catch (e) { /* non-fatal */ }
+}
+
+async function loadPresence() {
+  try {
+    const list = await api('/api/v1/presence');
+    list.forEach(u => presence[u.username] = true);
+    renderPresence();
+  } catch (e) { /* non-fatal */ }
+}
+
+async function loadConversation(other) {
+  try {
+    const list = await api('/api/v1/conversations/' + encodeURIComponent(other) + '?limit=50');
+    const wrap = document.getElementById('tab-private');
+    wrap.innerHTML = '';
+    if (!list.length) wrap.innerHTML = '<div class="empty" id="private-empty"><div class="empty-icon">🔒</div><div>No messages with ' + escHtml(other) + ' yet</div></div>';
+    list.forEach(appendPrivateMessage);
+  } catch (e) { addNotification('Could not load conversation: ' + e.message, 'system'); }
+}
+
+// ── Send messages ──────────────────────────────────────────────────────────
+function sendRoomMessage() {
+  if (!connected) return alert('Connect first!');
+  const el = document.getElementById('room-msg');
+  const content = el.value.trim();
+  if (!content) return;
+  const payload = { content };
+  stompClient.send('/app/chat/' + currentRoom, {}, JSON.stringify(payload));
+  logFrame('send', payload);
+  el.value = ''; el.style.height = 'auto';
+}
+
+function sendPrivateMessage() {
+  if (!connected) return alert('Connect first!');
+  const target  = document.getElementById('dm-target').value.trim();
+  const content = document.getElementById('dm-msg').value.trim();
+  if (!target || !content) return alert('Fill in target and message');
+  stompClient.send('/app/private/' + encodeURIComponent(target), {}, JSON.stringify({ content }));
+  logFrame('send', { to: target, content });
+  // The server echoes the stored message back on /user/queue/private, so it appears once, with its real timestamp.
+  document.getElementById('dm-msg').value = '';
+  document.getElementById('dm-msg').style.height = 'auto';
+}
+
+function joinRoom(room) {
+  if (!connected) return;
+  stompClient.send('/app/rooms/' + room + '/join', {}, '{}');
+  logFrame('send', { event: 'JOIN', room });
+}
+
+function leaveRoom(room) {
+  if (!connected || !stompClient) return;
+  stompClient.send('/app/rooms/' + room + '/leave', {}, '{}');
+  logFrame('send', { event: 'LEAVE', room });
+}
+
+// ── Room switching ─────────────────────────────────────────────────────────
+function switchRoom(room, btn) {
+  if (connected && room !== currentRoom) {
+    leaveRoom(currentRoom);
+    subscribeToRoom(room);
+    joinRoom(room);
+    loadRoomHistory(room);
+  }
+
+  currentRoom = room;
+  document.getElementById('room-select').value = room;
+  document.querySelectorAll('.room-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('chat-room-title').textContent = '# ' + room;
+  document.getElementById('room-msg').placeholder = 'Message #' + room + '…';
+
+  unread[room] = 0;
+  const u = document.getElementById('unread-' + room);
+  if (u) { u.textContent = '0'; u.classList.remove('has-count'); }
+
+  renderRoomMessages(room);
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.chat-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  ['room', 'private', 'announcements'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? 'flex' : 'none';
+  });
+  document.getElementById('room-input-bar').style.display    = tab === 'room'    ? 'flex' : 'none';
+  document.getElementById('private-input-bar').style.display = tab === 'private' ? 'flex' : 'none';
+}
+
+function switchPanel(panel, btn) {
+  currentPanel = panel;
+  document.querySelectorAll('.panel-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('panel-' + panel).classList.add('active');
+}
+
+// ── Render messages ────────────────────────────────────────────────────────
+function appendRoomMessage(data, room) {
+  (messages[room] = messages[room] || []).push(data);
+  if (room === currentRoom) {
+    addRoomMsgEl(data);
+  } else {
+    unread[room] = (unread[room] || 0) + 1;
+    const u = document.getElementById('unread-' + room);
+    if (u) { u.textContent = unread[room]; u.classList.add('has-count'); }
+  }
+  updateCount();
+}
+
+function updateCount() {
+  const c = document.getElementById('msg-count');
+  if (c) c.textContent = (messages[currentRoom] || []).length + ' messages';
+}
+
+function addRoomMsgEl(data) {
+  const wrap = document.getElementById('tab-room');
+  document.getElementById('room-empty')?.remove();
+  const isOwn = data.sender === me;
+  const el = document.createElement('div');
+  el.className = 'msg' + (isOwn ? ' own' : '');
+  el.innerHTML = `
+    ${avatar(data.sender)}
+    <div class="msg-body">
+      <div class="msg-meta"><span>${escHtml(data.sender)}</span><span>${fmt(data.timestamp)}</span></div>
+      <div class="msg-bubble">${escHtml(data.content)}</div>
+    </div>`;
+  wrap.appendChild(el);
+  scrollBottom('tab-room');
+}
+
+function renderRoomMessages(room) {
+  const wrap = document.getElementById('tab-room');
+  wrap.innerHTML = '';
+  if (!messages[room] || !messages[room].length) {
+    wrap.innerHTML = '<div class="empty" id="room-empty"><div class="empty-icon">💬</div><div>' +
+      (connected ? 'No messages yet — say something!' : 'Connect and say something!') + '</div></div>';
+  } else {
+    messages[room].forEach(addRoomMsgEl);
+  }
+  updateCount();
+}
+
+function appendPrivateMessage(data) {
+  const wrap = document.getElementById('tab-private');
+  document.getElementById('private-empty')?.remove();
+  const isOwn = data.sender === me;
+  const label = isOwn ? 'You → ' + data.recipient : data.sender;
+  const el = document.createElement('div');
+  el.className = 'msg msg-private' + (isOwn ? ' own' : '');
+  el.innerHTML = `
+    ${avatar(data.sender)}
+    <div class="msg-body">
+      <div class="msg-meta"><span>${escHtml(label)}</span><span>${fmt(data.timestamp)}</span></div>
+      <div class="msg-bubble">🔒 ${escHtml(data.content)}</div>
+    </div>`;
+  wrap.appendChild(el);
+  scrollBottom('tab-private');
+}
+
+function appendAnnouncement(data, live) {
+  const wrap = document.getElementById('tab-announcements');
+  document.getElementById('announce-empty')?.remove();
+  const el = document.createElement('div');
+  el.className = 'msg msg-announcement';
+  el.innerHTML = `
+    <div class="msg-avatar" style="background:#ff6b6b22;color:#ff6b6b">📢</div>
+    <div class="msg-body">
+      <div class="msg-meta"><span>${escHtml(data.sender)}</span><span>${fmt(data.timestamp)}</span></div>
+      <div class="msg-bubble">${escHtml(data.content)}</div>
+    </div>`;
+  wrap.appendChild(el);
+  scrollBottom('tab-announcements');
+  if (live) addNotification('📢 ' + data.content, 'system');
+}
+
+// ── Presence ───────────────────────────────────────────────────────────────
+function handleRoomPresence(data) {
+  const joined = data.event === 'USER_JOINED';
+  const wrap = document.getElementById('tab-room');
+  const el = document.createElement('div');
+  el.className = 'msg-system';
+  el.textContent = data.username + (joined ? ' joined' : ' left') + ' #' + data.room;
+  wrap.appendChild(el);
+  scrollBottom('tab-room');
+}
+
+function updatePresence(name, online) {
+  if (!name) return;
+  presence[name] = online;
+  renderPresence();
+}
+
+function renderPresence() {
+  const list = document.getElementById('presence-list');
+  list.innerHTML = '';
+  const entries = Object.entries(presence);
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty" style="padding:10px 0"><div>No users yet</div></div>';
+    return;
+  }
+  entries.sort(([,a],[,b]) => (b?1:0) - (a?1:0)).forEach(([name, online]) => {
+    const c = colorFor(name);
+    const el = document.createElement('div');
+    el.className = 'presence-item';
+    el.title = online && name !== me ? 'Click to open a private conversation' : '';
+    el.style.cursor = online && name !== me ? 'pointer' : 'default';
+    el.innerHTML = `
+      <div class="presence-avatar" style="background:${c}22;color:${c}">${escHtml(initials(name))}</div>
+      <div class="presence-name">${escHtml(name)}${name === me ? ' (you)' : ''}</div>
+      <div class="presence-status" style="background:${online ? 'var(--online)' : 'var(--offline)'}"></div>`;
+    if (name !== me) el.addEventListener('click', () => openConversation(name));
+    list.appendChild(el);
+  });
+}
+
+function openConversation(name) {
+  document.getElementById('dm-target').value = name;
+  const btn = [...document.querySelectorAll('.chat-tab')].find(b => (b.getAttribute('onclick') || '').includes("'private'"));
+  if (btn) switchTab('private', btn);
+  if (connected) loadConversation(name);
+}
+
+document.getElementById('dm-target').addEventListener('change', e => {
+  const v = e.target.value.trim();
+  if (v && connected) loadConversation(v);
+});
+
+// ── Notifications / activity feed ─────────────────────────────────────────
+function addNotification(text, type = 'system') {
+  const panel = document.getElementById('panel-notifs');
+  document.getElementById('notif-empty')?.remove();
+  const el = document.createElement('div');
+  el.className = 'notif-item ' + type;
+  el.innerHTML = `<div>${escHtml(text)}</div><div class="notif-time">${new Date().toLocaleTimeString()}</div>`;
+  panel.insertBefore(el, panel.firstChild);
+  while (panel.children.length > 50) panel.removeChild(panel.lastChild);
+}
+
+// ── Server-push controls (REST, ADMIN only) ───────────────────────────────
+async function adminCall(path, body, label) {
+  if (!token) return alert('Connect first (as admin / Admin@123!)');
+  try {
+    const res = await api(path, { method: 'POST', body });
+    logFrame('send', { type: 'REST', path, body });
+    return res;
+  } catch (e) {
+    addNotification(label + ' failed: ' + e.message, 'user');
+    alert(label + ' failed: ' + e.message);
+  }
+}
+
+async function pushAnnouncement() {
+  const message = document.getElementById('announce-msg').value.trim();
+  if (!message) return;
+  if (await adminCall('/api/admin/announcements', { message }, 'Announcement'))
+    document.getElementById('announce-msg').value = '';
+}
+
+async function pushUserNotification() {
+  const username = document.getElementById('push-target').value.trim();
+  const message  = document.getElementById('push-msg').value.trim();
+  const level    = document.getElementById('push-level').value;
+  if (!username || !message) return alert('Fill in target username and message');
+  await adminCall('/api/admin/notifications', { username, message, level }, 'Notification');
+}
+
+async function pushDisconnect() {
+  const user = document.getElementById('kick-user').value.trim();
+  if (!user) return alert('Enter a username');
+  const res = await adminCall('/api/admin/users/' + encodeURIComponent(user) + '/disconnect', null, 'Disconnect');
+  if (res) addNotification('Closed ' + res.sessionsClosed + ' session(s) of ' + user, 'system');
+}
+
+// ── Keyboard shortcuts ─────────────────────────────────────────────────────
+function handleRoomKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendRoomMessage(); } }
+function handleDmKey(e)   { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrivateMessage(); } }
+
+// ── Latency ping ──────────────────────────────────────────────────────────
+function startPing() {
+  stopPing();
+  pingTimer = setInterval(() => {
+    if (!connected || !stompClient) return;
+    stompClient.send('/app/ping', {}, JSON.stringify({ clientTs: Date.now() }));
+  }, 5000);
+}
+function stopPing() { if (pingTimer) clearInterval(pingTimer); pingTimer = null; }
+
+// ── Utility ───────────────────────────────────────────────────────────────
+function escHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+document.getElementById('room-select').addEventListener('change', e => {
+  switchRoom(e.target.value, document.querySelector(`.room-btn[data-room="${e.target.value}"]`));
+});
+</script>
+</body>
+</html>

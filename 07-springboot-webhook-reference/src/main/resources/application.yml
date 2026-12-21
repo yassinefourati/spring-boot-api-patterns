@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: webhook-reference
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:webhook_ref}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8087}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized   # details for authenticated ADMIN callers only
+      roles: ADMIN
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
+  rate-limit:
+    login-per-minute: 5
+    api-per-minute: ${API_RATE_LIMIT_PER_MINUTE:100}
+    trust-forwarded-header: ${TRUST_FORWARDED_HEADER:false}
+  security:
+    users:
+      - username: admin
+        password: ${ADMIN_PASSWORD:Admin@123!}
+        roles: [ADMIN, USER]
+      - username: alice
+        password: ${ALICE_PASSWORD:Alice@123!}
+        roles: [USER]
+      - username: bob
+        password: ${BOB_PASSWORD:Bob@123!}
+        roles: [USER]
+  webhooks:
+    # Outgoing delivery
+    delivery:
+      connect-timeout: PT5S
+      read-timeout: PT10S
+      max-attempts: ${WEBHOOK_MAX_ATTEMPTS:6}
+      base-delay: PT10S          # attempt n waits base-delay * 3^(n-1), capped at max-delay, plus jitter
+      max-delay: PT1H
+      batch-size: 20
+      poll-interval-ms: 2000
+      lease: PT60S               # a claimed delivery is retried by another worker if not finished in time
+      max-response-body-chars: 2000
+    # Only for local development/tests: allow targets on loopback/private networks.
+    # Cloud metadata addresses stay blocked regardless.
+    allow-private-targets: ${WEBHOOK_ALLOW_PRIVATE_TARGETS:false}
+    # Incoming providers
+    incoming:
+      max-payload-bytes: 1048576
+      stripe-tolerance: PT5M
+      github-secret: ${GITHUB_WEBHOOK_SECRET:changeme-github-secret}
+      stripe-secret: ${STRIPE_WEBHOOK_SECRET:changeme-stripe-secret}
+      sources:                   # generic sources: POST /webhooks/incoming/{source}, header X-Webhook-Signature: sha256=<hmac>
+        partner-a: ${PARTNER_A_WEBHOOK_SECRET:changeme-partner-a}
+

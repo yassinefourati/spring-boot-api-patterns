@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Order service contract: /ws/orders.wsdl -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://reference.com/soap/orders"
+           targetNamespace="http://reference.com/soap/orders"
+           elementFormDefault="qualified">
+
+    <xs:simpleType name="Uuid">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="OrderStatus">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="PENDING"/>
+            <xs:enumeration value="CONFIRMED"/>
+            <xs:enumeration value="SHIPPED"/>
+            <xs:enumeration value="DELIVERED"/>
+            <xs:enumeration value="CANCELLED"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="LineQuantity">
+        <xs:restriction base="xs:int"><xs:minInclusive value="1"/><xs:maxInclusive value="1000"/></xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="PageSize">
+        <xs:restriction base="xs:int"><xs:minInclusive value="1"/><xs:maxInclusive value="100"/></xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="OrderLine">
+        <xs:sequence>
+            <xs:element name="productId" type="tns:Uuid"/>
+            <xs:element name="quantity" type="tns:LineQuantity"/>
+            <xs:element name="unitPrice" type="xs:decimal" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="Order">
+        <xs:sequence>
+            <xs:element name="id" type="tns:Uuid"/>
+            <xs:element name="customerId" type="tns:Uuid"/>
+            <xs:element name="status" type="tns:OrderStatus"/>
+            <xs:element name="total" type="xs:decimal"/>
+            <xs:element name="line" type="tns:OrderLine" maxOccurs="unbounded"/>
+            <xs:element name="createdAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="GetOrderRequest">
+        <xs:complexType><xs:sequence><xs:element name="id" type="tns:Uuid"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="GetOrderResponse">
+        <xs:complexType><xs:sequence><xs:element name="order" type="tns:Order"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="ListOrdersRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="customerId" type="tns:Uuid" minOccurs="0"/>
+                <xs:element name="status" type="tns:OrderStatus" minOccurs="0"/>
+                <xs:element name="page" type="xs:int" minOccurs="0"/>
+                <xs:element name="size" type="tns:PageSize" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListOrdersResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="order" type="tns:Order" minOccurs="0" maxOccurs="unbounded"/>
+                <xs:element name="totalCount" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="CreateOrderRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="customerId" type="tns:Uuid"/>
+                <xs:element name="line" type="tns:OrderLine" maxOccurs="50"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="CreateOrderResponse">
+        <xs:complexType><xs:sequence><xs:element name="order" type="tns:Order"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="UpdateOrderStatusRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="id" type="tns:Uuid"/>
+                <xs:element name="status" type="tns:OrderStatus"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="UpdateOrderStatusResponse">
+        <xs:complexType><xs:sequence><xs:element name="order" type="tns:Order"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="CancelOrderRequest">
+        <xs:complexType><xs:sequence><xs:element name="id" type="tns:Uuid"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="CancelOrderResponse">
+        <xs:complexType><xs:sequence><xs:element name="order" type="tns:Order"/></xs:sequence></xs:complexType>
+    </xs:element>
+</xs:schema>

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSE Reference — Live Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0a0e1a;
+    --surface:  #111827;
+    --surface2: #1f2937;
+    --border:   #2d3748;
+    --accent:   #3b82f6;
+    --green:    #10b981;
+    --yellow:   #f59e0b;
+    --red:      #ef4444;
+    --purple:   #8b5cf6;
+    --text:     #f1f5f9;
+    --muted:    #64748b;
+    --radius:   8px;
+    --font:     'Segoe UI', system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    overflow: hidden;
+  }
+
+  /* ── Header ────────────────────────────────────────────────────────── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+  }
+
+  header h1 { font-size: 15px; font-weight: 700; color: var(--accent); flex: 1; }
+
+  .status-group { display: flex; gap: 12px; }
+  .sse-status {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px; font-size: 11px; cursor: pointer;
+    transition: border-color .2s;
+  }
+  .sse-status:hover { border-color: var(--accent); }
+  .sse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .sse-dot.live { background: var(--green); animation: pulse 2s infinite; }
+  .sse-dot.error { background: var(--red); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .header-btn {
+    background: var(--accent); border: none; color: #fff;
+    border-radius: 6px; padding: 5px 14px; cursor: pointer; font-size: 12px;
+    transition: opacity .2s;
+  }
+  .header-btn:hover { opacity: .85; }
+  .header-btn.secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+
+  /* ── Main grid ──────────────────────────────────────────────────────── */
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr 360px;
+    grid-template-rows: auto 1fr;
+    gap: 1px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Metrics chart spans full top row */
+  .panel-metrics { grid-column: 1 / 3; }
+
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .panel-title { font-weight: 600; font-size: 13px; }
+  .panel-sub { color: var(--muted); font-size: 11px; margin-left: auto; }
+  .panel-badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+  .panel-badge.live { border-color: var(--green); color: var(--green); }
+  .panel-badge.error { border-color: var(--red); color: var(--red); }
+
+  /* ── Metric stat cards ─────────────────────────────────────────────── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .stat-card {
+    background: var(--surface2);
+    padding: 12px 16px;
+  }
+  .stat-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 700; line-height: 1; }
+  .stat-unit  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .stat-delta { font-size: 10px; margin-top: 4px; }
+  .stat-delta.up   { color: var(--red); }
+  .stat-delta.down { color: var(--green); }
+
+  /* ── Chart container ───────────────────────────────────────────────── */
+  .chart-wrap {
+    flex: 1;
+    position: relative;
+    padding: 12px 16px;
+    min-height: 0;
+  }
+
+  /* ── Notification feed ─────────────────────────────────────────────── */
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .feed::-webkit-scrollbar { width: 3px; }
+  .feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .notif {
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    animation: slideIn .2s ease;
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+
+  .notif-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .notif-type {
+    font-size: 10px; font-weight: 700; letter-spacing: .06em;
+    padding: 2px 7px; border-radius: 4px; text-transform: uppercase;
+  }
+  .notif-type.INFO    { background: rgba(59,130,246,.15); color: var(--accent); }
+  .notif-type.WARN    { background: rgba(245,158,11,.15); color: var(--yellow); }
+  .notif-type.ERROR   { background: rgba(239,68,68,.15);  color: var(--red); }
+  .notif-type.SUCCESS { background: rgba(16,185,129,.15); color: var(--green); }
+  .notif-time { color: var(--muted); font-size: 10px; margin-left: auto; }
+  .notif-body { font-size: 12px; line-height: 1.5; }
+
+  /* ── Audit log ─────────────────────────────────────────────────────── */
+  .audit-row {
+    display: grid;
+    grid-template-columns: 55px 90px 1fr 80px;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    animation: slideIn .2s ease;
+    align-items: center;
+  }
+  .audit-row:hover { background: var(--surface2); }
+  .audit-action { font-weight: 600; }
+  .audit-action.CREATE { color: var(--green); }
+  .audit-action.UPDATE { color: var(--accent); }
+  .audit-action.DELETE { color: var(--red); }
+  .audit-action.READ   { color: var(--muted); }
+  .audit-resource { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .audit-actor    { color: var(--muted); }
+  .audit-time     { color: var(--muted); text-align: right; }
+
+  /* ── Right panel ───────────────────────────────────────────────────── */
+  .panel-right {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .right-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .right-tab {
+    flex: 1; padding: 10px 4px; text-align: center; font-size: 11px;
+    cursor: pointer; border: none; background: none; color: var(--muted);
+    border-bottom: 2px solid transparent; transition: color .2s, border-color .2s;
+  }
+  .right-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .right-tab:hover:not(.active) { color: var(--text); }
+
+  .right-content { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
+  .right-content.active { display: flex; }
+  .right-content::-webkit-scrollbar { width: 3px; }
+  .right-content::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* Controls in right panel */
+  .control-section { padding: 14px; border-bottom: 1px solid var(--border); }
+  .control-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .control-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .ctrl-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 5px; padding: 6px 8px; font-size: 12px;
+  }
+  .ctrl-input:focus { outline: none; border-color: var(--accent); }
+  .ctrl-select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 5px; padding: 6px 8px; font-size: 12px; width: 100%;
+    margin-bottom: 8px;
+  }
+  .ctrl-btn {
+    width: 100%; padding: 8px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer; font-size: 12px;
+    text-align: left; transition: border-color .2s, background .2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); background: rgba(59,130,246,.06); }
+
+  /* Connection info */
+  .conn-info { padding: 14px; }
+  .conn-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .conn-row:last-child { border: none; }
+  .conn-key { color: var(--muted); }
+  .conn-val { font-weight: 500; font-family: monospace; font-size: 11px; }
+
+  /* Frame log */
+  .frame-log { flex: 1; overflow-y: auto; }
+  .frame {
+    padding: 6px 12px; border-bottom: 1px solid var(--border);
+    font-size: 10px; font-family: monospace; word-break: break-all; line-height: 1.5;
+  }
+  .frame.recv { border-left: 3px solid var(--green); }
+  .frame.err  { border-left: 3px solid var(--red); }
+  .frame.info { border-left: 3px solid var(--muted); }
+  .frame-time { color: var(--muted); margin-right: 6px; }
+
+  /* Empty state */
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+  .empty-icon { font-size: 30px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <h1>📡 SSE Reference — Live Dashboard</h1>
+  <a href="/swagger-ui.html" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(73,204,144,.12);border:1px solid rgba(73,204,144,.35);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:#49cc90;text-decoration:none" title="OpenAPI Documentation">📄 Swagger UI</a>
+
+  <div class="status-group">
+    <div class="sse-status" id="status-monitoring" onclick="toggleStream('monitoring')">
+      <div class="sse-dot" id="dot-monitoring"></div>
+      <span>Monitoring</span>
+    </div>
+    <div class="sse-status" id="status-notifications" onclick="toggleStream('notifications')">
+      <div class="sse-dot" id="dot-notifications"></div>
+      <span>Notifications</span>
+    </div>
+    <div class="sse-status" id="status-audit" onclick="toggleStream('audit')">
+      <div class="sse-dot" id="dot-audit"></div>
+      <span>Audit</span>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:6px;align-items:center">
+    <input class="ctrl-input" id="login-user" value="admin" placeholder="username" style="width:90px" autocomplete="username"
+           title="Demo users: admin/Admin@123! (all streams), alice/Alice@123! and bob/Bob@123! (no audit stream)">
+    <input class="ctrl-input" id="login-pass" type="password" value="Admin@123!" placeholder="password" style="width:100px" autocomplete="current-password">
+    <span id="login-state" style="font-size:11px;color:var(--muted)">Not signed in</span>
+  </div>
+  <button class="header-btn" onclick="connectAll()">Connect All</button>
+  <button class="header-btn secondary" onclick="disconnectAll()">Disconnect</button>
+</header>
+
+<!-- ── Main ───────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Metrics panel (top-left + top-center) -->
+  <div class="panel panel-metrics">
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-label">Heap Used</div>
+        <div class="stat-value" id="stat-heap">—</div>
+        <div class="stat-unit">MB</div>
+        <div class="stat-delta" id="delta-heap"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Heap Max</div>
+        <div class="stat-value" id="stat-heap-max">—</div>
+        <div class="stat-unit">MB</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">CPU Load</div>
+        <div class="stat-value" id="stat-cpu">—</div>
+        <div class="stat-unit">system avg</div>
+        <div class="stat-delta" id="delta-cpu"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">SSE Clients</div>
+        <div class="stat-value" id="stat-clients">—</div>
+        <div class="stat-unit">active connections</div>
+      </div>
+    </div>
+    <div class="panel-header" style="border-top: 1px solid var(--border);">
+      <span class="panel-title">Memory &amp; CPU over time</span>
+      <span class="panel-badge live" id="metrics-badge">WAITING</span>
+      <span class="panel-sub" id="metrics-count">0 datapoints</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="metricsChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Notification feed (bottom-left) -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🔔 Notification Feed</span>
+      <span class="panel-badge live" id="notif-badge">WAITING</span>
+      <span class="panel-sub" id="notif-count">0 events</span>
+      <button onclick="clearFeed()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:0 4px">clear</button>
+    </div>
+    <div class="feed" id="notif-feed">
+      <div class="empty" id="notif-empty">
+        <div class="empty-icon">🔔</div>
+        <div>Connect the Notifications stream to see events</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit log (bottom-center) -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">📋 Audit Stream</span>
+      <span class="panel-badge live" id="audit-badge">WAITING</span>
+      <span class="panel-sub" id="audit-count">0 events</span>
+    </div>
+    <div style="display:grid;grid-template-columns:55px 90px 1fr 80px;gap:8px;padding:6px 12px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;flex-shrink:0">
+      <div>Action</div><div>Actor</div><div>Resource</div><div style="text-align:right">Time</div>
+    </div>
+    <div class="feed" id="audit-feed" style="padding:0">
+      <div class="empty" id="audit-empty" style="padding:30px 20px">
+        <div class="empty-icon">📋</div>
+        <div>Connect the Audit stream to see events</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="panel-right">
+    <div class="right-tabs">
+      <button class="right-tab active" onclick="switchRight('controls', this)">Controls</button>
+      <button class="right-tab" onclick="switchRight('connections', this)">Info</button>
+      <button class="right-tab" onclick="switchRight('frames', this)">Frames</button>
+    </div>
+
+    <!-- Controls tab -->
+    <div class="right-content active" id="right-controls">
+
+      <div class="control-section">
+        <div class="control-label">Send Notification</div>
+        <input class="ctrl-input" id="notif-msg" placeholder="Notification message…" style="width:100%;margin-bottom:8px">
+        <input class="ctrl-input" id="notif-user" placeholder="Only to user (blank = everyone)" style="width:100%;margin-bottom:8px">
+        <select class="ctrl-select" id="notif-level">
+          <option value="INFO">ℹ INFO</option>
+          <option value="SUCCESS">✅ SUCCESS</option>
+          <option value="WARN">⚠ WARN</option>
+          <option value="ERROR">🔴 ERROR</option>
+        </select>
+        <button class="ctrl-btn" onclick="sendNotification()">📤 Send Notification</button>
+      </div>
+
+      <div class="control-section">
+        <div class="control-label">Send Audit Event</div>
+        <div class="control-row">
+          <input class="ctrl-input" id="audit-type" placeholder="Resource type (e.g. user)">
+          <select class="ctrl-input" id="audit-action" style="width:90px">
+            <option>CREATE</option>
+            <option>READ</option>
+            <option>UPDATE</option>
+            <option>DELETE</option>
+          </select>
+        </div>
+        <input class="ctrl-input" id="audit-resource" placeholder="Resource id (e.g. 123) — actor is you" style="width:100%;margin-bottom:8px">
+        <button class="ctrl-btn" onclick="sendAuditEvent()">📋 Send Audit Event</button>
+      </div>
+
+      <div class="control-section">
+        <div class="control-label">Simulate Load</div>
+        <button class="ctrl-btn" onclick="startSimulation()" id="sim-btn">🎬 Start Simulation</button>
+        <div style="color:var(--muted);font-size:10px;margin-top:8px;line-height:1.5">
+          Calls the real admin REST endpoints every 2 seconds (sign in as admin), so every event you see travelled through the server.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Info tab -->
+    <div class="right-content" id="right-connections">
+      <div class="conn-info">
+        <div class="control-label" style="margin-bottom:12px">SSE Stream Status</div>
+
+        <div class="conn-row">
+          <span class="conn-key">Monitoring URL</span>
+          <span class="conn-val">/api/v1/sse/monitoring</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Monitoring status</span>
+          <span class="conn-val" id="info-monitoring">Disconnected</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Notifications URL</span>
+          <span class="conn-val">/api/v1/sse/notifications</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Notifications status</span>
+          <span class="conn-val" id="info-notifications">Disconnected</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Audit URL</span>
+          <span class="conn-val">/api/v1/sse/audit</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Audit status</span>
+          <span class="conn-val" id="info-audit">Disconnected</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Total events received</span>
+          <span class="conn-val" id="info-total">0</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Reconnect behavior</span>
+          <span class="conn-val">Auto (EventSource)</span>
+        </div>
+        <div class="conn-row">
+          <span class="conn-key">Protocol</span>
+          <span class="conn-val">text/event-stream</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame log tab -->
+    <div class="right-content" id="right-frames">
+      <div class="frame-log" id="frame-log">
+        <div class="empty" style="padding:30px">
+          <div class="empty-icon">📡</div>
+          <div>SSE frames appear here</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+const streams = { monitoring: null, notifications: null, audit: null };
+let totalEvents = 0;
+let metricsCount = 0;
+let notifCount = 0;
+let auditCount = 0;
+let simulationInterval = null;
+let prevHeap = null, prevCpu = null;
+
+// ── Chart setup ────────────────────────────────────────────────────────────
+const MAX_POINTS = 40;
+const chartData = {
+  labels: [],
+  heapUsed: [],
+  heapMax:  [],
+  cpu:      []
+};
+
+const ctx = document.getElementById('metricsChart').getContext('2d');
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: chartData.labels,
+    datasets: [
+      {
+        label: 'Heap Used (MB)',
+        data: chartData.heapUsed,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 2,
+        borderWidth: 2
+      },
+      {
+        label: 'Heap Max (MB)',
+        data: chartData.heapMax,
+        borderColor: '#64748b',
+        borderDash: [5,3],
+        fill: false,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 1
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 300 },
+    scales: {
+      x: {
+        ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } },
+        grid: { color: '#1f2937' }
+      },
+      y: {
+        ticks: { color: '#64748b', font: { size: 10 } },
+        grid: { color: '#1f2937' }
+      }
+    },
+    plugins: {
+      legend: {
+        labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12 }
+      }
+    }
+  }
+});
+
+// ── Auth ──────────────────────────────────────────────────────────────────
+let token = null, tokenExpiresAt = 0, refreshTimer = null;
+const lastIds = { monitoring: null, notifications: null, audit: null };
+
+async function login() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  if (!username || !password) { alert('Enter username and password'); return false; }
+  try {
+    const res = await fetch('/api/v1/auth/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || ('HTTP ' + res.status));
+    token = body.accessToken;
+    tokenExpiresAt = Date.parse(body.expiresAt);
+    document.getElementById('login-state').textContent = 'Signed in as ' + username;
+    logFrame('info', 'token issued for ' + username + ', expires ' + new Date(tokenExpiresAt).toLocaleTimeString());
+    scheduleRefresh();
+    return true;
+  } catch (e) {
+    document.getElementById('login-state').textContent = 'Login failed';
+    logFrame('err', 'login failed: ' + e.message);
+    alert('Login failed: ' + e.message);
+    return false;
+  }
+}
+
+/** Tokens are short-lived: re-login shortly before expiry and reopen streams, resuming from the last event id. */
+function scheduleRefresh() {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  const ms = Math.max(5000, tokenExpiresAt - Date.now() - 60000);
+  refreshTimer = setTimeout(async () => {
+    const open = Object.keys(streams).filter(n => streams[n]);
+    if (await login()) open.forEach(n => { closeStream(n, true); connectStream(n); });
+  }, ms);
+}
+
+async function api(path, method = 'GET', body) {
+  if (!token) throw new Error('Sign in first');
+  const res = await fetch(path, {
+    method,
+    headers: Object.assign({ 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' },
+                           body ? { 'Content-Type': 'application/json' } : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error((data && (data.detail || data.title)) || ('HTTP ' + res.status));
+  return data;
+}
+
+// ── SSE connections ────────────────────────────────────────────────────────
+async function connectAll() {
+  if (!token && !(await login())) return;
+  connectStream('monitoring');
+  connectStream('notifications');
+  connectStream('audit');
+}
+
+function disconnectAll() {
+  Object.keys(streams).forEach(s => closeStream(s));
+}
+
+async function toggleStream(name) {
+  if (streams[name]) return closeStream(name);
+  if (!token && !(await login())) return;
+  connectStream(name);
+}
+
+const urls = {
+  monitoring:    '/api/v1/sse/metrics',
+  notifications: '/api/v1/sse/notifications',
+  audit:         '/api/v1/sse/audit'
+};
+
+function connectStream(name) {
+  if (streams[name] || !token) return;
+  let url = urls[name] + '?access_token=' + encodeURIComponent(token);
+  if (lastIds[name]) url += '&lastEventId=' + encodeURIComponent(lastIds[name]);
+
+  const es = new EventSource(url);
+  streams[name] = es;
+  setDot(name, 'connecting');
+  logFrame('info', name + ' connecting…');
+
+  es.onopen = () => {
+    setDot(name, 'live');
+    document.getElementById('info-' + name).textContent = 'Connected';
+    logFrame('recv', name + ' stream opened');
+  };
+
+  es.onerror = () => {
+    if (es.readyState === EventSource.CLOSED) {
+      // The server refused the stream (401/403/429) — EventSource will not retry by itself.
+      setDot(name, 'error');
+      document.getElementById('info-' + name).textContent = name === 'audit' ? 'Refused (ADMIN only?)' : 'Refused';
+      logFrame('err', name + ' stream refused by server (check role / token / too many streams)');
+      streams[name] = null;
+    } else {
+      setDot(name, 'error');
+      document.getElementById('info-' + name).textContent = 'Reconnecting…';
+      logFrame('err', name + ' stream interrupted — EventSource is reconnecting');
+    }
+  };
+
+  const track = e => { if (e.lastEventId) lastIds[name] = e.lastEventId; totalEvents++; document.getElementById('info-total').textContent = totalEvents; };
+
+  es.addEventListener('connected', e => {
+    const data = JSON.parse(e.data);
+    logFrame('recv', name + ' connected: subscriber=' + data.subscriberId.slice(0, 8) + ' user=' + data.user);
+    if (name === 'audit') loadAuditHistory();
+  });
+
+  es.addEventListener('metrics', e => {
+    track(e);
+    const data = JSON.parse(e.data);
+    updateMetrics(data);
+    logFrame('recv', '#' + e.lastEventId + ' metrics: heap=' + data.heapUsedMb + 'MB cpu=' + data.processCpuPercent + '%');
+  });
+
+  es.addEventListener('notification', e => {
+    track(e); notifCount++;
+    const data = JSON.parse(e.data);
+    addNotification(data.message + (data.to && data.to !== '*' ? '  (to ' + data.to + ')' : '') + '  — ' + data.from, data.level || 'INFO');
+    document.getElementById('notif-count').textContent = notifCount + ' events';
+    logFrame('recv', '#' + e.lastEventId + ' notification: ' + data.message);
+  });
+
+  es.addEventListener('audit', e => {
+    track(e); auditCount++;
+    const data = JSON.parse(e.data);
+    addAuditRow(data.actor, data.action, data.resource || '', data.timestamp);
+    document.getElementById('audit-count').textContent = auditCount + ' events';
+    logFrame('recv', '#' + e.lastEventId + ' audit: ' + data.actor + ' ' + data.action + ' ' + (data.resource || ''));
+  });
+}
+
+function closeStream(name, silent) {
+  if (streams[name]) {
+    streams[name].close();
+    streams[name] = null;
+  }
+  setDot(name, 'off');
+  document.getElementById('info-' + name).textContent = 'Disconnected';
+  if (!silent) logFrame('info', name + ' disconnected');
+}
+
+async function loadAuditHistory() {
+  try {
+    const page = await api('/api/v1/audit?size=20');
+    if (auditCount > 0) return;   // live rows already shown
+    page.content.slice().reverse().forEach(a => addAuditRow(a.actor, a.action, a.resource || '', a.timestamp));
+  } catch (e) { logFrame('err', 'audit history: ' + e.message); }
+}
+
+// ── UI updates ─────────────────────────────────────────────────────────────
+function setDot(name, state) {
+  const dot = document.getElementById('dot-' + name);
+  dot.className = 'sse-dot' + (state === 'live' ? ' live' : state === 'error' ? ' error' : '');
+}
+
+function updateMetrics(data) {
+  const heap    = data.heapUsedMb ?? 0;
+  const heapMax = data.heapMaxMb ?? 0;
+  const cpu     = data.processCpuPercent ?? 0;
+  const clients = data.sseConnections ?? '?';
+
+  document.getElementById('stat-heap').textContent     = heap;
+  document.getElementById('stat-heap-max').textContent = heapMax;
+  document.getElementById('stat-cpu').textContent      = cpu + '%';
+  document.getElementById('stat-clients').textContent  = clients;
+
+  if (prevHeap !== null) showDelta('delta-heap', prevHeap, heap, 'MB', true);
+  if (prevCpu  !== null) showDelta('delta-cpu',  prevCpu,  cpu,  '%', true);
+  prevHeap = heap; prevCpu = cpu;
+
+  const label = new Date(data.timestamp || Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  chartData.labels.push(label);
+  chartData.heapUsed.push(heap);
+  chartData.heapMax.push(heapMax);
+  if (chartData.labels.length > MAX_POINTS) {
+    chartData.labels.shift(); chartData.heapUsed.shift(); chartData.heapMax.shift();
+  }
+  chart.update('none');
+  metricsCount++;
+  document.getElementById('metrics-count').textContent = metricsCount + ' datapoints';
+  document.getElementById('metrics-badge').textContent = 'LIVE';
+}
+
+function showDelta(id, prev, curr, unit, higherIsBad) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const diff = (curr - prev).toFixed(1);
+  if (Number(diff) === 0) { el.textContent = ''; return; }
+  const up = diff > 0;
+  el.className = 'stat-delta ' + (higherIsBad ? (up ? 'up' : 'down') : (up ? 'down' : 'up'));
+  el.textContent = (up ? '▲ +' : '▼ ') + diff + unit;
+}
+
+const LEVELS = ['INFO', 'SUCCESS', 'WARN', 'ERROR'];
+
+function addNotification(message, level) {
+  const feed = document.getElementById('notif-feed');
+  document.getElementById('notif-empty')?.remove();
+  const lvl = LEVELS.includes(level) ? level : 'INFO';
+  const el = document.createElement('div');
+  el.className = 'notif';
+  el.innerHTML = `
+    <div class="notif-header">
+      <span class="notif-type ${lvl}">${lvl}</span>
+      <span class="notif-time">${new Date().toLocaleTimeString()}</span>
+    </div>
+    <div class="notif-body">${esc(message)}</div>`;
+  feed.insertBefore(el, feed.firstChild);
+  while (feed.children.length > 100) feed.removeChild(feed.lastChild);
+  document.getElementById('notif-badge').textContent = 'LIVE';
+}
+
+function addAuditRow(actor, action, resource, timestamp) {
+  const feed = document.getElementById('audit-feed');
+  document.getElementById('audit-empty')?.remove();
+  const cls = String(action).replace(/[^A-Z_]/g, '');
+  const el = document.createElement('div');
+  el.className = 'audit-row';
+  el.innerHTML = `
+    <div class="audit-action ${cls}">${esc(action)}</div>
+    <div class="audit-actor">${esc(actor)}</div>
+    <div class="audit-resource" title="${esc(resource)}">${esc(resource)}</div>
+    <div class="audit-time">${new Date(timestamp || Date.now()).toLocaleTimeString()}</div>`;
+  feed.insertBefore(el, feed.firstChild);
+  while (feed.children.length > 200) feed.removeChild(feed.lastChild);
+  document.getElementById('audit-badge').textContent = 'LIVE';
+}
+
+function clearFeed() {
+  document.getElementById('notif-feed').innerHTML =
+    '<div class="empty" id="notif-empty"><div class="empty-icon">🔔</div><div>Feed cleared</div></div>';
+  notifCount = 0;
+  document.getElementById('notif-count').textContent = '0 events';
+}
+
+// ── Controls → REST API (ADMIN) ────────────────────────────────────────────
+async function sendNotification() {
+  const message  = document.getElementById('notif-msg').value.trim();
+  const level    = document.getElementById('notif-level').value;
+  const username = document.getElementById('notif-user').value.trim() || null;
+  if (!message) return;
+  try {
+    const r = await api('/admin/notifications', 'POST', { message, level, username });
+    document.getElementById('notif-msg').value = '';
+    logFrame('info', 'REST notify → event #' + r.eventId + ', ' + r.deliveredTo + ' open stream(s)');
+  } catch (e) { logFrame('err', 'notify failed: ' + e.message); alert('Notify failed: ' + e.message); }
+}
+
+async function sendAuditEvent() {
+  const resourceType = document.getElementById('audit-type').value.trim() || 'resource';
+  const action       = document.getElementById('audit-action').value;
+  const resourceId   = document.getElementById('audit-resource').value.trim() || '1';
+  try {
+    await api('/admin/audit', 'POST', { action, resourceType, resourceId, details: { source: 'dashboard' } });
+    logFrame('info', 'REST audit recorded');
+  } catch (e) { logFrame('err', 'audit failed: ' + e.message); alert('Audit failed: ' + e.message); }
+}
+
+// ── Simulation (real events through the REST API) ─────────────────────────
+const actions = ['CREATE','UPDATE','DELETE','READ'];
+const resourceTypes = ['user','product','order','payment','session'];
+const notifMessages = [
+  'New user registered','Order shipped','Payment confirmed',
+  'Disk usage at 80%','Deploy completed successfully',
+  'Cache evicted','Rate limit threshold reached','Backup completed'
+];
+const levels = ['INFO','INFO','SUCCESS','WARN','ERROR'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+async function startSimulation() {
+  if (simulationInterval) {
+    clearInterval(simulationInterval);
+    simulationInterval = null;
+    document.getElementById('sim-btn').textContent = '🎬 Start Simulation';
+    return;
+  }
+  await connectAll();
+  if (!token) return;
+  document.getElementById('sim-btn').textContent = '⏹ Stop Simulation';
+  simulationInterval = setInterval(async () => {
+    try {
+      await api('/admin/notifications', 'POST', { message: pick(notifMessages), level: pick(levels) });
+      await api('/admin/audit', 'POST', { action: pick(actions), resourceType: pick(resourceTypes),
+                                          resourceId: String(Math.floor(Math.random() * 1000)) });
+    } catch (e) {
+      logFrame('err', 'simulation stopped: ' + e.message + ' (sign in as admin)');
+      clearInterval(simulationInterval); simulationInterval = null;
+      document.getElementById('sim-btn').textContent = '🎬 Start Simulation';
+    }
+  }, 2000);
+}
+
+// ── Frame log ──────────────────────────────────────────────────────────────
+function logFrame(type, text) {
+  const log = document.getElementById('frame-log');
+  log.querySelector('.empty')?.remove();
+  const el = document.createElement('div');
+  el.className = 'frame ' + type;
+  el.innerHTML = `<span class="frame-time">${new Date().toLocaleTimeString()}</span>${esc(text)}`;
+  log.insertBefore(el, log.firstChild);
+  while (log.children.length > 200) log.removeChild(log.lastChild);
+}
+
+// ── Right panel tabs ───────────────────────────────────────────────────────
+function switchRight(tab, btn) {
+  document.querySelectorAll('.right-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.right-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('right-' + tab).classList.add('active');
+}
+
+// ── Utility ───────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+</script>
+</body>
+</html>

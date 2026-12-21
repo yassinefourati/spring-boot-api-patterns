@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: 'Spring API Reference'
+    orgId: 1
+    folder: 'Spring API Reference'
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

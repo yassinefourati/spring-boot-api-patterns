@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Customer service contract. Spring-WS publishes it as /ws/customers.wsdl
+     and validates every request and response against it. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://reference.com/soap/customers"
+           targetNamespace="http://reference.com/soap/customers"
+           elementFormDefault="qualified">
+
+    <xs:simpleType name="Uuid">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="Name">
+        <xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="100"/></xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="Email">
+        <xs:restriction base="xs:string">
+            <xs:maxLength value="255"/>
+            <xs:pattern value="[^@\s]+@[^@\s]+\.[^@\s]+"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="Phone">
+        <xs:restriction base="xs:string"><xs:pattern value="\+?[0-9 ()\-]{7,20}"/></xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="PageSize">
+        <xs:restriction base="xs:int"><xs:minInclusive value="1"/><xs:maxInclusive value="100"/></xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="Customer">
+        <xs:sequence>
+            <xs:element name="id" type="tns:Uuid"/>
+            <xs:element name="firstName" type="tns:Name"/>
+            <xs:element name="lastName" type="tns:Name"/>
+            <xs:element name="email" type="tns:Email"/>
+            <xs:element name="phone" type="tns:Phone" minOccurs="0"/>
+            <xs:element name="createdAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="GetCustomerRequest">
+        <xs:complexType><xs:sequence><xs:element name="id" type="tns:Uuid"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="GetCustomerResponse">
+        <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="ListCustomersRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="page" type="xs:int" minOccurs="0"/>
+                <xs:element name="size" type="tns:PageSize" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListCustomersResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="customer" type="tns:Customer" minOccurs="0" maxOccurs="unbounded"/>
+                <xs:element name="totalCount" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="CreateCustomerRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="firstName" type="tns:Name"/>
+                <xs:element name="lastName" type="tns:Name"/>
+                <xs:element name="email" type="tns:Email"/>
+                <xs:element name="phone" type="tns:Phone" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="CreateCustomerResponse">
+        <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="UpdateCustomerRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="id" type="tns:Uuid"/>
+                <xs:element name="firstName" type="tns:Name" minOccurs="0"/>
+                <xs:element name="lastName" type="tns:Name" minOccurs="0"/>
+                <xs:element name="email" type="tns:Email" minOccurs="0"/>
+                <xs:element name="phone" type="tns:Phone" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="UpdateCustomerResponse">
+        <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="DeleteCustomerRequest">
+        <xs:complexType><xs:sequence><xs:element name="id" type="tns:Uuid"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="DeleteCustomerResponse">
+        <xs:complexType><xs:sequence><xs:element name="deleted" type="xs:boolean"/></xs:sequence></xs:complexType>
+    </xs:element>
+</xs:schema>

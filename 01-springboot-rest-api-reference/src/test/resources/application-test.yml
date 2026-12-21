@@ -1,0 +1,26 @@
+# Test profile for the Testcontainers integration tests (BaseIntegrationTest).
+# The schema comes from the real Flyway migrations (V1..V5, including the seeded demo users),
+# so tests run against exactly what production runs. Connection details are injected by
+# BaseIntegrationTest via @DynamicPropertySource.
+
+spring:
+  main:
+    banner-mode: off
+
+app:
+  jwt:
+    secret: test-secret-key-minimum-32-characters-for-hmac-sha256-algorithm
+    expiration-ms: 60000            # 1 min
+    refresh-expiration-ms: 3600000  # 1 h
+  base-url: http://localhost
+  mail:
+    enabled: false
+  email-verification:
+    expiry-hours: 1
+  password-reset:
+    expiry-minutes: 5
+
+logging:
+  level:
+    root: WARN
+    com.reference: INFO

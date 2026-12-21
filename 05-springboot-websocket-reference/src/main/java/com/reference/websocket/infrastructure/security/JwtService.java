@@ -1,0 +1,68 @@
+package com.reference.websocket.infrastructure.security;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+
+/**
+ * Issues and validates HS256 access tokens. Tokens carry the subject and a "roles" claim,
+ * so validating a request needs no database lookup.
+ * The secret must be at least 256 bits; supply it through JWT_SECRET in every real environment.
+ */
+@Component
+public class JwtService {
+
+    private final SecretKey key;
+    private final long expirationMs;
+    private final String issuer;
+
+    public JwtService(@Value("${app.jwt.secret}") String secret,
+                      @Value("${app.jwt.expiration-ms:900000}") long expirationMs,
+                      @Value("${spring.application.name}") String issuer) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.expirationMs = expirationMs;
+        this.issuer = issuer;
+    }
+
+    public String issue(String subject, Collection<? extends GrantedAuthority> authorities) {
+        Instant now = Instant.now();
+        List<String> roles = authorities.stream()
+            .map(GrantedAuthority::getAuthority)
+            .map(a -> a.startsWith("ROLE_") ? a.substring(5) : a)
+            .toList();
+        return Jwts.builder()
+            .issuer(issuer)
+            .subject(subject)
+            .claim("roles", roles)
+            .issuedAt(Date.from(now))
+            .expiration(Date.from(now.plusMillis(expirationMs)))
+            .signWith(key)
+            .compact();
+    }
+
+    public Instant expiryOf(String token) {
+        return parse(token).getExpiration().toInstant();
+    }
+
+    /** @throws io.jsonwebtoken.JwtException if the token is malformed, forged or expired */
+    public Claims parse(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+
+    public List<SimpleGrantedAuthority> authorities(Claims claims) {
+        Object raw = claims.get("roles");
+        if (!(raw instanceof List<?> roles)) return List.of();
+        return roles.stream().map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList();
+    }
+}

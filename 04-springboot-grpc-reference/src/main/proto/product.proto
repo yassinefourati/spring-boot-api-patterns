@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package reference.product.v1;
+
+option java_package = "com.reference.grpc.generated";
+option java_outer_classname = "ProductProto";
+option java_multiple_files = true;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+// Product catalog over gRPC, showing all four call types.
+// Authentication: send "authorization: Bearer <jwt>" metadata (token from POST /api/v1/auth/token).
+// Money is int64 minor units (cents) — never floating point.
+// Errors use standard gRPC status codes: NOT_FOUND, INVALID_ARGUMENT, FAILED_PRECONDITION,
+// ABORTED (concurrent update, retry), UNAUTHENTICATED, PERMISSION_DENIED.
+service ProductService {
+    // Unary
+    rpc GetProduct(GetProductRequest) returns (Product);
+    rpc CreateProduct(CreateProductRequest) returns (Product);          // ADMIN
+    rpc UpdateProduct(UpdateProductRequest) returns (Product);          // ADMIN
+    rpc DeleteProduct(DeleteProductRequest) returns (google.protobuf.Empty);  // ADMIN
+
+    // Server streaming: products are sent as they are read, in pages of 100, until done or cancelled.
+    rpc ListProducts(ListProductsRequest) returns (stream Product);
+
+    // Client streaming: the client sends many products; the server answers once with a summary.
+    rpc BulkCreateProducts(stream CreateProductRequest) returns (BulkCreateResponse);  // ADMIN
+
+    // Bidirectional streaming: each price proposal gets an immediate decision on the same stream.
+    rpc NegotiatePrice(stream PriceProposal) returns (stream PriceDecision);           // ADMIN
+}
+
+message GetProductRequest { string id = 1; }
+message DeleteProductRequest { string id = 1; }
+
+message ListProductsRequest {
+    string category = 1;          // optional filter
+    bool in_stock_only = 2;
+    int32 limit = 3;              // 0 = no limit
+}
+
+message CreateProductRequest {
+    string sku = 1;
+    string name = 2;
+    string description = 3;
+    int64 price_cents = 4;
+    int32 stock = 5;
+    string category = 6;
+}
+
+message UpdateProductRequest {
+    string id = 1;
+    google.protobuf.StringValue name = 2;
+    google.protobuf.StringValue description = 3;
+    google.protobuf.Int64Value price_cents = 4;
+    google.protobuf.Int32Value stock = 5;
+    google.protobuf.StringValue category = 6;
+}
+
+message Product {
+    string id = 1;
+    string sku = 2;
+    string name = 3;
+    string description = 4;
+    int64 price_cents = 5;
+    int32 stock = 6;
+    string category = 7;
+    google.protobuf.Timestamp created_at = 8;
+    google.protobuf.Timestamp updated_at = 9;
+}
+
+message BulkCreateResponse {
+    int32 received = 1;
+    int32 created = 2;
+    repeated Product products = 3;
+    repeated BulkError errors = 4;
+}
+
+message BulkError {
+    int32 index = 1;          // position in the client stream (0-based)
+    string code = 2;          // gRPC status code name
+    string message = 3;
+}
+
+message PriceProposal {
+    string product_id = 1;
+    int64 proposed_price_cents = 2;
+    string reason = 3;
+}
+
+message PriceDecision {
+    string product_id = 1;
+    bool accepted = 2;
+    int64 current_price_cents = 3;   // price after the decision
+    string message = 4;
+}

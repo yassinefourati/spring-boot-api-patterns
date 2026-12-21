@@ -1,0 +1,62 @@
+# ============================================================
+#  Prometheus config — scrapes all 10 Spring Boot apps
+#  + Kafka JMX, RabbitMQ, and MinIO metrics
+# ============================================================
+
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: 'local-dev'
+
+# Alerting rules file (optional)
+rule_files:
+  - /etc/prometheus/rules/alert_rules.yml
+
+scrape_configs:
+
+  # ── Spring Boot apps (Actuator) ────────────────────────────────────────
+  # Apps run on the host (mvn spring-boot:run or their own compose stack), so Prometheus
+  # reaches them through host.docker.internal (mapped to the host gateway in docker-compose.monitoring.yml).
+  - job_name: 'spring-apps'
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+    static_configs:
+      - targets: ['host.docker.internal:8081']
+        labels: { app: 'rest-api', project: '01' }
+      - targets: ['host.docker.internal:8082']
+        labels: { app: 'graphql', project: '02' }
+      - targets: ['host.docker.internal:8083']
+        labels: { app: 'soap', project: '03' }
+      - targets: ['host.docker.internal:8084']
+        labels: { app: 'grpc', project: '04' }
+      - targets: ['host.docker.internal:8085']
+        labels: { app: 'websocket', project: '05' }
+      - targets: ['host.docker.internal:8086']
+        labels: { app: 'sse', project: '06' }
+      - targets: ['host.docker.internal:8087']
+        labels: { app: 'webhook', project: '07' }
+      - targets: ['host.docker.internal:8088']
+        labels: { app: 'kafka', project: '08' }
+      - targets: ['host.docker.internal:8089']
+        labels: { app: 'rabbitmq', project: '09' }
+      - targets: ['host.docker.internal:8090']
+        labels: { app: 'file-api', project: '10' }
+
+  # ── RabbitMQ native metrics ──────────────────────────────────────────────
+  - job_name: 'rabbitmq'
+    static_configs:
+      - targets: ['rabbitmq:15692']
+        labels: { component: 'rabbitmq' }
+
+  # ── MinIO metrics ────────────────────────────────────────────────────────
+  - job_name: 'minio'
+    metrics_path: /minio/v2/metrics/cluster
+    static_configs:
+      - targets: ['minio:9000']
+        labels: { component: 'minio' }
+
+  # ── Prometheus self-metrics ──────────────────────────────────────────────
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

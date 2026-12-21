@@ -1,0 +1,125 @@
+# Kubernetes manifests for ref-file-api. Apply with: kubectl apply -f k8s/deployment.yml
+# Dependencies (PostgreSQL, minio) are expected as services in the same namespace.
+# Replace every CHANGE_ME (or better: create the Secret from a vault / sealed-secrets, and delete it from this file).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ref-file-api-config
+  labels: {app: ref-file-api}
+data:
+  DB_HOST: "postgres"
+  DB_NAME: "fileapi_ref"
+  SPRING_PROFILES_ACTIVE: "prod"
+  TRUST_FORWARDED_HEADER: "true"
+  S3_ENDPOINT: "http://minio:9000"
+  S3_CREATE_BUCKET: "false"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ref-file-api-secrets
+  labels: {app: ref-file-api}
+type: Opaque
+stringData:
+  DB_USERNAME: "CHANGE_ME"
+  DB_PASSWORD: "CHANGE_ME"
+  JWT_SECRET: "CHANGE_ME"
+  ADMIN_PASSWORD: "CHANGE_ME"
+  ALICE_PASSWORD: "CHANGE_ME"
+  BOB_PASSWORD: "CHANGE_ME"
+  S3_ACCESS_KEY: "CHANGE_ME"
+  S3_SECRET_KEY: "CHANGE_ME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ref-file-api
+  labels: {app: ref-file-api}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: ref-file-api}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: ref-file-api}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8090"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: ghcr.io/your-org/ref-file-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8090}
+          envFrom:
+            - configMapRef: {name: ref-file-api-config}
+            - secretRef: {name: ref-file-api-secrets}
+          env:
+            - name: SERVER_SHUTDOWN
+              value: graceful
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec: {command: ["sh", "-c", "sleep 10"]}   # let the load balancer drop the pod first
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ref-file-api
+  labels: {app: ref-file-api}
+spec:
+  selector: {app: ref-file-api}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ref-file-api
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ref-file-api}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ref-file-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: ref-file-api}

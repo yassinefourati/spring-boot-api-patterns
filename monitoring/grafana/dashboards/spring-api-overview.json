@@ -1,0 +1,177 @@
+{
+  "title": "Spring API Reference — Overview",
+  "uid": "spring-api-overview",
+  "version": 1,
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["spring", "java", "reference"],
+  "panels": [
+    {
+      "id": 1, "type": "row",
+      "title": "🔐 Authentication Metrics",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }
+    },
+    {
+      "id": 2, "type": "stat",
+      "title": "Total Logins",
+      "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "sum(increase(api_logins_total{status=\"success\"}[1h]))",
+        "legendFormat": "Successful logins"
+      }],
+      "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
+    },
+    {
+      "id": 3, "type": "stat",
+      "title": "Login Failures (1h)",
+      "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "sum(increase(api_logins_total{status=\"failure\"}[1h]))",
+        "legendFormat": "Failed logins"
+      }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"yellow","value":5},{"color":"red","value":20}] } } }
+    },
+    {
+      "id": 4, "type": "stat",
+      "title": "Token Theft Detections",
+      "gridPos": { "x": 8, "y": 1, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "sum(increase(api_security_events_total{type=\"token_theft_detected\"}[24h]))",
+        "legendFormat": "Theft detections (24h)"
+      }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"red","value":1}] } } }
+    },
+    {
+      "id": 5, "type": "stat",
+      "title": "Active Sessions",
+      "gridPos": { "x": 12, "y": 1, "w": 4, "h": 4 },
+      "targets": [{ "expr": "api_active_users", "legendFormat": "Active users" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"blue","value":0}] } } }
+    },
+    {
+      "id": 6, "type": "stat",
+      "title": "Token Refreshes (1h)",
+      "gridPos": { "x": 16, "y": 1, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(api_token_refreshes_total[1h]))", "legendFormat": "Refreshes" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
+    },
+    {
+      "id": 7, "type": "timeseries",
+      "title": "Login Rate (success vs failure)",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "rate(api_logins_total{status=\"success\"}[5m])", "legendFormat": "Success/s" },
+        { "expr": "rate(api_logins_total{status=\"failure\"}[5m])", "legendFormat": "Failure/s" }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 } },
+        "overrides": [{"matcher":{"id":"byName","options":"Failure/s"},"properties":[{"id":"color","value":{"fixedColor":"red","mode":"fixed"}}]}] }
+    },
+    {
+      "id": 8, "type": "piechart",
+      "title": "Login Failure Reasons",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "targets": [{ "expr": "sum by(reason) (increase(api_auth_failures_total[1h]))", "legendFormat": "{{reason}}" }]
+    },
+    {
+      "id": 9, "type": "row",
+      "title": "📦 Product & Stock Metrics",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 1 }
+    },
+    {
+      "id": 10, "type": "stat",
+      "title": "Products Created (24h)",
+      "gridPos": { "x": 0, "y": 14, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(api_products_total{operation=\"create\"}[24h]))" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
+    },
+    {
+      "id": 11, "type": "stat",
+      "title": "Products Updated (24h)",
+      "gridPos": { "x": 4, "y": 14, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(api_products_total{operation=\"update\"}[24h]))" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"blue","value":0}] } } }
+    },
+    {
+      "id": 12, "type": "timeseries",
+      "title": "Stock Adjustment Distribution",
+      "gridPos": { "x": 0, "y": 18, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, rate(api_stock_adjustment_quantity_bucket[10m]))", "legendFormat": "p50 qty" },
+        { "expr": "histogram_quantile(0.95, rate(api_stock_adjustment_quantity_bucket[10m]))", "legendFormat": "p95 qty" },
+        { "expr": "histogram_quantile(0.99, rate(api_stock_adjustment_quantity_bucket[10m]))", "legendFormat": "p99 qty" }
+      ]
+    },
+    {
+      "id": 13, "type": "row",
+      "title": "📁 File Upload Metrics",
+      "gridPos": { "x": 0, "y": 26, "w": 24, "h": 1 }
+    },
+    {
+      "id": 14, "type": "stat",
+      "title": "Files Uploaded (24h)",
+      "gridPos": { "x": 0, "y": 27, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(api_file_uploads_total[24h]))" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0}] } } }
+    },
+    {
+      "id": 15, "type": "stat",
+      "title": "Virus Infections Detected",
+      "gridPos": { "x": 4, "y": 27, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(increase(api_virus_scans_total{result=\"infected\"}[24h]))" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":0},{"color":"red","value":1}] } } }
+    },
+    {
+      "id": 16, "type": "timeseries",
+      "title": "Upload Size Distribution (bytes)",
+      "gridPos": { "x": 0, "y": 31, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, rate(api_file_upload_size_bytes_bucket[10m]))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, rate(api_file_upload_size_bytes_bucket[10m]))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, rate(api_file_upload_size_bytes_bucket[10m]))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 17, "type": "row",
+      "title": "🏥 JVM & Application Health",
+      "gridPos": { "x": 0, "y": 39, "w": 24, "h": 1 }
+    },
+    {
+      "id": 18, "type": "timeseries",
+      "title": "JVM Heap Usage (all apps)",
+      "gridPos": { "x": 0, "y": 40, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "jvm_memory_used_bytes{area=\"heap\"} / 1048576",
+        "legendFormat": "{{app}} heap (MB)"
+      }]
+    },
+    {
+      "id": 19, "type": "timeseries",
+      "title": "HTTP Request Rate (all apps)",
+      "gridPos": { "x": 12, "y": 40, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "sum by(app) (rate(http_server_requests_seconds_count[5m]))",
+        "legendFormat": "{{app}} req/s"
+      }]
+    },
+    {
+      "id": 20, "type": "timeseries",
+      "title": "HTTP Error Rate (4xx + 5xx)",
+      "gridPos": { "x": 0, "y": 48, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "sum by(app) (rate(http_server_requests_seconds_count{status=~\"4..|5..\"}[5m]))",
+        "legendFormat": "{{app}} errors/s"
+      }]
+    },
+    {
+      "id": 21, "type": "timeseries",
+      "title": "HTTP P99 Latency (ms)",
+      "gridPos": { "x": 12, "y": 48, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "histogram_quantile(0.99, sum by(le, app) (rate(http_server_requests_seconds_bucket[5m]))) * 1000",
+        "legendFormat": "{{app}} p99ms"
+      }]
+    }
+  ]
+}

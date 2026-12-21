@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Product service contract: /ws/products.wsdl -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://reference.com/soap/products"
+           targetNamespace="http://reference.com/soap/products"
+           elementFormDefault="qualified">
+
+    <xs:simpleType name="Uuid">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="ProductName">
+        <xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="255"/></xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="Money">
+        <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:fractionDigits value="2"/><xs:totalDigits value="17"/></xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="Quantity">
+        <xs:restriction base="xs:int"><xs:minInclusive value="0"/></xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="PageSize">
+        <xs:restriction base="xs:int"><xs:minInclusive value="1"/><xs:maxInclusive value="100"/></xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="Product">
+        <xs:sequence>
+            <xs:element name="id" type="tns:Uuid"/>
+            <xs:element name="name" type="tns:ProductName"/>
+            <xs:element name="description" type="xs:string" minOccurs="0"/>
+            <xs:element name="price" type="tns:Money"/>
+            <xs:element name="stock" type="tns:Quantity"/>
+            <xs:element name="createdAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="GetProductRequest">
+        <xs:complexType><xs:sequence><xs:element name="id" type="tns:Uuid"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="GetProductResponse">
+        <xs:complexType><xs:sequence><xs:element name="product" type="tns:Product"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="ListProductsRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="page" type="xs:int" minOccurs="0"/>
+                <xs:element name="size" type="tns:PageSize" minOccurs="0"/>
+                <xs:element name="inStockOnly" type="xs:boolean" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListProductsResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="product" type="tns:Product" minOccurs="0" maxOccurs="unbounded"/>
+                <xs:element name="totalCount" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="CreateProductRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="name" type="tns:ProductName"/>
+                <xs:element name="description" type="xs:string" minOccurs="0"/>
+                <xs:element name="price" type="tns:Money"/>
+                <xs:element name="stock" type="tns:Quantity"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="CreateProductResponse">
+        <xs:complexType><xs:sequence><xs:element name="product" type="tns:Product"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="UpdateProductRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="id" type="tns:Uuid"/>
+                <xs:element name="name" type="tns:ProductName" minOccurs="0"/>
+                <xs:element name="description" type="xs:string" minOccurs="0"/>
+                <xs:element name="price" type="tns:Money" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="UpdateProductResponse">
+        <xs:complexType><xs:sequence><xs:element name="product" type="tns:Product"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="AdjustStockRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="id" type="tns:Uuid"/>
+                <xs:element name="delta" type="xs:int"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="AdjustStockResponse">
+        <xs:complexType><xs:sequence><xs:element name="product" type="tns:Product"/></xs:sequence></xs:complexType>
+    </xs:element>
+
+    <xs:element name="DeleteProductRequest">
+        <xs:complexType><xs:sequence><xs:element name="id" type="tns:Uuid"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="DeleteProductResponse">
+        <xs:complexType><xs:sequence><xs:element name="deleted" type="xs:boolean"/></xs:sequence></xs:complexType>
+    </xs:element>
+</xs:schema>

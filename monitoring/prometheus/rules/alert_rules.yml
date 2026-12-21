@@ -1,0 +1,150 @@
+# ============================================================
+#  Alert rules for Spring API Reference projects
+# ============================================================
+
+groups:
+  - name: security
+    interval: 1m
+    rules:
+      - alert: TokenTheftDetected
+        expr: increase(api_security_events_total{type="token_theft_detected"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "🚨 JWT token theft detected"
+          description: "A revoked refresh token was reused — possible session hijacking. All sessions for affected user have been revoked."
+
+      - alert: HighLoginFailureRate
+        expr: rate(api_logins_total{status="failure"}[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High login failure rate"
+          description: "More than 0.5 failed logins/second in the last 5 minutes — possible brute-force attack."
+
+  - name: application
+    interval: 1m
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="spring-apps"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "🔴 Application {{ $labels.app }} is down"
+          description: "Prometheus cannot scrape {{ $labels.job }} — application may be crashed."
+
+      - alert: HighHttpErrorRate
+        expr: rate(http_server_requests_seconds_count{status=~"5.."}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High 5xx error rate on {{ $labels.app }}"
+          description: "More than 0.1 server errors/second on {{ $labels.app }}."
+
+      - alert: HighP99Latency
+        expr: histogram_quantile(0.99, rate(http_server_requests_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High latency on {{ $labels.app }}"
+          description: "P99 latency > 2 seconds on {{ $labels.app }}."
+
+      - alert: HighJvmHeapUsage
+        expr: (jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"}) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ High heap usage on {{ $labels.app }}"
+          description: "JVM heap usage > 85% on {{ $labels.app }}. GC pressure or memory leak."
+
+  - name: infrastructure
+    interval: 1m
+    rules:
+      - alert: KafkaConsumerLag
+        expr: kafka_consumer_fetch_manager_records_lag_max > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ Kafka consumer lag high"
+          description: "Consumer group {{ $labels.consumergroup }} is {{ $value }} messages behind on {{ $labels.topic }}."
+
+      - alert: RabbitMQQueueDepthHigh
+        expr: rabbitmq_queue_messages > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "⚠️ RabbitMQ queue depth high: {{ $labels.queue }}"
+          description: "Queue {{ $labels.queue }} has {{ $value }} messages — consumers may be slow or down."
+
+      - alert: DatabaseConnectionPoolExhausted
+        expr: hikaricp_connections_pending > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "🔴 DB connection pool exhausted: {{ $labels.pool }}"
+          description: "{{ $value }} threads waiting for a DB connection — pool is exhausted."
+
+      - alert: VirusDetected
+        expr: increase(api_virus_scans_total{result="infected"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "🦠 Virus/malware detected in uploaded file"
+          description: "ClamAV detected malware in an uploaded file. File was rejected."
+
+      - alert: VirusScannerUnavailable
+        expr: increase(api_virus_scans_total{result="unavailable"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ClamAV unreachable — uploads are being rejected (fail-closed) or accepted unscanned (fail-open)"
+
+  # ── Messaging pipelines: anything that needs an operator ────────────────
+  - name: messaging
+    rules:
+      - alert: WebhookDeliveriesDead
+        expr: sum by (app) (increase(webhook_delivery_seconds_count{outcome="dead"}[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webhook deliveries exhausted their retries"
+          description: "{{ $value }} deliveries went to the dead-letter queue. Check GET /api/webhooks/dlq."
+
+      - alert: KafkaDeadLetters
+        expr: sum by (topic) (increase(kafka_dlt_received_total[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Records dead-lettered from {{ $labels.topic }}"
+          description: "Inspect and replay with GET/POST /api/kafka/dlq."
+
+      - alert: KafkaOutboxSendFailures
+        expr: sum(increase(outbox_send_failures_total[10m])) > 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Outbox cannot publish to Kafka"
+          description: "Events are piling up in outbox_events. Check broker connectivity."
+
+      - alert: RabbitMessagesParked
+        expr: sum by (queue) (increase(rabbit_consumer_messages_total{outcome="parked"}[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Messages parked from {{ $labels.queue }}"
+          description: "Inspect and replay with GET/POST /api/rabbitmq/parking."

@@ -1,0 +1,122 @@
+# Kubernetes manifests for ref-kafka. Apply with: kubectl apply -f k8s/deployment.yml
+# Dependencies (PostgreSQL, kafka) are expected as services in the same namespace.
+# Replace every CHANGE_ME (or better: create the Secret from a vault / sealed-secrets, and delete it from this file).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ref-kafka-config
+  labels: {app: ref-kafka}
+data:
+  DB_HOST: "postgres"
+  DB_NAME: "kafka_ref"
+  SPRING_PROFILES_ACTIVE: "prod"
+  TRUST_FORWARDED_HEADER: "true"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ref-kafka-secrets
+  labels: {app: ref-kafka}
+type: Opaque
+stringData:
+  DB_USERNAME: "CHANGE_ME"
+  DB_PASSWORD: "CHANGE_ME"
+  JWT_SECRET: "CHANGE_ME"
+  ADMIN_PASSWORD: "CHANGE_ME"
+  ALICE_PASSWORD: "CHANGE_ME"
+  BOB_PASSWORD: "CHANGE_ME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ref-kafka
+  labels: {app: ref-kafka}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: ref-kafka}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: ref-kafka}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8088"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: ghcr.io/your-org/ref-kafka:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8088}
+          envFrom:
+            - configMapRef: {name: ref-kafka-config}
+            - secretRef: {name: ref-kafka-secrets}
+          env:
+            - name: SERVER_SHUTDOWN
+              value: graceful
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec: {command: ["sh", "-c", "sleep 10"]}   # let the load balancer drop the pod first
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ref-kafka
+  labels: {app: ref-kafka}
+spec:
+  selector: {app: ref-kafka}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ref-kafka
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ref-kafka}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ref-kafka
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: ref-kafka}

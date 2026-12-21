@@ -1,0 +1,113 @@
+spring:
+  application:
+    name: file-api-reference
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:fileapi_ref}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  mvc:
+    async:
+      request-timeout: 30m              # downloads are streamed asynchronously (StreamingResponseBody)
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:100MB}
+      max-request-size: ${MAX_REQUEST_SIZE:101MB}
+      file-size-threshold: 1MB          # larger parts are buffered on disk, not in memory
+server:
+  port: ${SERVER_PORT:8090}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized   # details for authenticated ADMIN callers only
+      roles: ADMIN
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
+  rate-limit:
+    login-per-minute: 5
+    api-per-minute: ${API_RATE_LIMIT_PER_MINUTE:100}
+    trust-forwarded-header: ${TRUST_FORWARDED_HEADER:false}
+  security:
+    users:
+      - username: admin
+        password: ${ADMIN_PASSWORD:Admin@123!}
+        roles: [ADMIN, USER]
+      - username: alice
+        password: ${ALICE_PASSWORD:Alice@123!}
+        roles: [USER]
+      - username: bob
+        password: ${BOB_PASSWORD:Bob@123!}
+        roles: [USER]
+  files:
+    storage:
+      provider: ${FILE_STORAGE_PROVIDER:minio}        # minio | s3 | azure | local
+      s3:                                             # used by minio and s3
+        endpoint: ${S3_ENDPOINT:http://localhost:9000} # leave empty for AWS S3
+        public-endpoint: ${S3_PUBLIC_ENDPOINT:}        # host clients use for presigned URLs, if different
+        region: ${S3_REGION:us-east-1}
+        bucket: ${S3_BUCKET:file-api-uploads}
+        access-key: ${S3_ACCESS_KEY:minioadmin}        # empty → AWS default credential chain
+        secret-key: ${S3_SECRET_KEY:minioadmin}
+        path-style: ${S3_PATH_STYLE:true}              # true for MinIO
+        create-bucket: ${S3_CREATE_BUCKET:true}
+      azure:
+        connection-string: ${AZURE_STORAGE_CONNECTION_STRING:}
+        container: ${AZURE_STORAGE_CONTAINER:file-api-uploads}
+      local:
+        root-dir: ${LOCAL_STORAGE_DIR:./data/files}
+    # comma-separated; matched against the type detected from the file bytes, not the client's Content-Type
+    allowed-content-types: >-
+      image/jpeg,
+      image/png,
+      image/gif,
+      image/webp,
+      application/pdf,
+      text/plain,
+      text/csv,
+      application/json,
+      application/zip,
+      application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+      application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    max-tags: 20
+    thumbnail-size: 300
+    presign-max-ttl: PT1H
+    virus-scan:
+      enabled: ${VIRUS_SCAN_ENABLED:false}
+      host: ${CLAMAV_HOST:localhost}
+      port: ${CLAMAV_PORT:3310}
+      timeout: PT30S
+      fail-open: ${VIRUS_SCAN_FAIL_OPEN:false}         # false = reject uploads while the scanner is down
+

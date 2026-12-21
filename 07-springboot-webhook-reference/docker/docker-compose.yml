@@ -1,0 +1,35 @@
+# Standalone stack for this project: `docker compose -f docker/docker-compose.yml up --build`
+# App: http://localhost:8087  ·  Swagger: http://localhost:8087/swagger-ui.html
+# To run the app from your IDE instead, start only the dependencies:
+#   docker compose -f docker/docker-compose.yml up postgres
+name: ref-webhook
+services:
+  app:
+    build: ..
+    ports: ["8087:8087"]
+    environment:
+      DB_HOST: "postgres"
+      DB_NAME: "webhook_ref"
+      DB_USERNAME: "postgres"
+      DB_PASSWORD: "postgres"
+      JWT_SECRET: "${JWT_SECRET:-3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b}"
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: webhook_ref
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5439:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d webhook_ref"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:

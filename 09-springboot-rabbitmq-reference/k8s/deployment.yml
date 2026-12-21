@@ -1,0 +1,124 @@
+# Kubernetes manifests for ref-rabbitmq. Apply with: kubectl apply -f k8s/deployment.yml
+# Dependencies (PostgreSQL, rabbitmq) are expected as services in the same namespace.
+# Replace every CHANGE_ME (or better: create the Secret from a vault / sealed-secrets, and delete it from this file).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ref-rabbitmq-config
+  labels: {app: ref-rabbitmq}
+data:
+  DB_HOST: "postgres"
+  DB_NAME: "rabbitmq_ref"
+  SPRING_PROFILES_ACTIVE: "prod"
+  TRUST_FORWARDED_HEADER: "true"
+  RABBITMQ_HOST: "rabbitmq"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ref-rabbitmq-secrets
+  labels: {app: ref-rabbitmq}
+type: Opaque
+stringData:
+  DB_USERNAME: "CHANGE_ME"
+  DB_PASSWORD: "CHANGE_ME"
+  JWT_SECRET: "CHANGE_ME"
+  ADMIN_PASSWORD: "CHANGE_ME"
+  ALICE_PASSWORD: "CHANGE_ME"
+  BOB_PASSWORD: "CHANGE_ME"
+  RABBITMQ_USERNAME: "CHANGE_ME"
+  RABBITMQ_PASSWORD: "CHANGE_ME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ref-rabbitmq
+  labels: {app: ref-rabbitmq}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: ref-rabbitmq}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: ref-rabbitmq}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8089"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: ghcr.io/your-org/ref-rabbitmq:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8089}
+          envFrom:
+            - configMapRef: {name: ref-rabbitmq-config}
+            - secretRef: {name: ref-rabbitmq-secrets}
+          env:
+            - name: SERVER_SHUTDOWN
+              value: graceful
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec: {command: ["sh", "-c", "sleep 10"]}   # let the load balancer drop the pod first
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ref-rabbitmq
+  labels: {app: ref-rabbitmq}
+spec:
+  selector: {app: ref-rabbitmq}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ref-rabbitmq
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ref-rabbitmq}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ref-rabbitmq
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: ref-rabbitmq}

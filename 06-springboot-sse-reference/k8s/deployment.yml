@@ -1,0 +1,123 @@
+# Kubernetes manifests for ref-sse. Apply with: kubectl apply -f k8s/deployment.yml
+# Dependencies (PostgreSQL) are expected as services in the same namespace.
+# Replace every CHANGE_ME (or better: create the Secret from a vault / sealed-secrets, and delete it from this file).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ref-sse-config
+  labels: {app: ref-sse}
+data:
+  DB_HOST: "postgres"
+  DB_NAME: "sse_ref"
+  SPRING_PROFILES_ACTIVE: "prod"
+  TRUST_FORWARDED_HEADER: "true"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ref-sse-secrets
+  labels: {app: ref-sse}
+type: Opaque
+stringData:
+  DB_USERNAME: "CHANGE_ME"
+  DB_PASSWORD: "CHANGE_ME"
+  JWT_SECRET: "CHANGE_ME"
+  ADMIN_PASSWORD: "CHANGE_ME"
+  ALICE_PASSWORD: "CHANGE_ME"
+  BOB_PASSWORD: "CHANGE_ME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ref-sse
+  labels: {app: ref-sse}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: ref-sse}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: ref-sse}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8086"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: ghcr.io/your-org/ref-sse:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8086}
+          envFrom:
+            - configMapRef: {name: ref-sse-config}
+            - secretRef: {name: ref-sse-secrets}
+          env:
+            - name: SERVER_SHUTDOWN
+              value: graceful
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec: {command: ["sh", "-c", "sleep 10"]}   # let the load balancer drop the pod first
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ref-sse
+  labels: {app: ref-sse}
+spec:
+  selector: {app: ref-sse}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+  # Long-lived connections: keep a client on the same pod (presence and SSE replay buffers are per instance)
+  sessionAffinity: ClientIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ref-sse
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ref-sse}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ref-sse
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: ref-sse}

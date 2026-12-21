@@ -1,0 +1,134 @@
+# GraphQL reference schema
+# Reads of products are public; everything else needs a bearer token.
+# Mutations are restricted by role (see @PreAuthorize in the controllers).
+
+scalar DateTime
+scalar BigDecimal
+scalar UUID
+
+type Query {
+    "Current caller's account."
+    me: User
+    "All accounts (ADMIN)."
+    users(page: Int = 0, size: Int = 20): UserPage!
+    user(id: UUID!): User
+
+    customers(page: Int = 0, size: Int = 20, search: String): CustomerPage!
+    customer(id: UUID!): Customer
+
+    products(page: Int = 0, size: Int = 20, filter: ProductFilter, sort: ProductSort = CREATED_DESC): ProductPage!
+    product(id: UUID!): Product
+
+    orders(page: Int = 0, size: Int = 20, status: OrderStatus, customerId: UUID): OrderPage!
+    order(id: UUID!): Order
+}
+
+type Mutation {
+    createUser(input: CreateUserInput!): User!
+    updateUser(id: UUID!, input: UpdateUserInput!): User!
+    deleteUser(id: UUID!): Boolean!
+
+    createCustomer(input: CreateCustomerInput!): Customer!
+    updateCustomer(id: UUID!, input: UpdateCustomerInput!): Customer!
+    deleteCustomer(id: UUID!): Boolean!
+
+    createProduct(input: CreateProductInput!): Product!
+    updateProduct(id: UUID!, input: UpdateProductInput!): Product!
+    deleteProduct(id: UUID!): Boolean!
+
+    "Places an order, reserving stock for every line."
+    createOrder(input: CreateOrderInput!): Order!
+    updateOrderStatus(id: UUID!, status: OrderStatus!): Order!
+    "Cancels a PENDING or CONFIRMED order and returns its stock."
+    cancelOrder(id: UUID!): Order!
+    deleteOrder(id: UUID!): Boolean!
+}
+
+type Subscription {
+    orderCreated: Order!
+    orderStatusChanged(orderId: UUID): Order!
+    productStockChanged: Product!
+}
+
+enum Role { ADMIN USER }
+enum OrderStatus { PENDING CONFIRMED SHIPPED DELIVERED CANCELLED }
+enum ProductSort { CREATED_DESC NAME_ASC PRICE_ASC PRICE_DESC }
+
+type User {
+    id: UUID!
+    username: String!
+    email: String!
+    role: Role!
+    createdAt: DateTime
+}
+
+type Customer {
+    id: UUID!
+    name: String!
+    email: String!
+    phone: String
+    createdAt: DateTime
+    "Loaded in one batch for all customers in the response (DataLoader)."
+    orders: [Order!]!
+}
+
+type Product {
+    id: UUID!
+    name: String!
+    description: String
+    price: BigDecimal!
+    stock: Int!
+    category: String
+    createdAt: DateTime
+}
+
+type Order {
+    id: UUID!
+    status: OrderStatus!
+    totalAmount: BigDecimal!
+    createdAt: DateTime
+    updatedAt: DateTime
+    "Batched (DataLoader)."
+    customer: Customer!
+    "Batched (DataLoader)."
+    items: [OrderItem!]!
+}
+
+type OrderItem {
+    id: UUID!
+    quantity: Int!
+    unitPrice: BigDecimal!
+    subtotal: BigDecimal!
+    "Batched (DataLoader)."
+    product: Product!
+}
+
+type PageInfo {
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type UserPage     { content: [User!]!     pageInfo: PageInfo! }
+type CustomerPage { content: [Customer!]! pageInfo: PageInfo! }
+type ProductPage  { content: [Product!]!  pageInfo: PageInfo! }
+type OrderPage    { content: [Order!]!    pageInfo: PageInfo! }
+
+input ProductFilter {
+    category: String
+    minPrice: BigDecimal
+    maxPrice: BigDecimal
+    inStock: Boolean
+    search: String
+}
+
+input CreateUserInput     { username: String!, email: String!, role: Role = USER }
+input UpdateUserInput     { email: String, role: Role }
+input CreateCustomerInput { name: String!, email: String!, phone: String }
+input UpdateCustomerInput { name: String, email: String, phone: String }
+input CreateProductInput  { name: String!, description: String, price: BigDecimal!, stock: Int!, category: String }
+input UpdateProductInput  { name: String, description: String, price: BigDecimal, stock: Int, category: String }
+input OrderLineInput      { productId: UUID!, quantity: Int! }
+input CreateOrderInput    { customerId: UUID!, items: [OrderLineInput!]! }

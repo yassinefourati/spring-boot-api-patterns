@@ -1,0 +1,121 @@
+# Kubernetes manifests for ref-soap. Apply with: kubectl apply -f k8s/deployment.yml
+# Dependencies (PostgreSQL) are expected as services in the same namespace.
+# Replace every CHANGE_ME (or better: create the Secret from a vault / sealed-secrets, and delete it from this file).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ref-soap-config
+  labels: {app: ref-soap}
+data:
+  DB_HOST: "postgres"
+  DB_NAME: "soap_ref"
+  SPRING_PROFILES_ACTIVE: "prod"
+  TRUST_FORWARDED_HEADER: "true"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ref-soap-secrets
+  labels: {app: ref-soap}
+type: Opaque
+stringData:
+  DB_USERNAME: "CHANGE_ME"
+  DB_PASSWORD: "CHANGE_ME"
+  JWT_SECRET: "CHANGE_ME"
+  ADMIN_PASSWORD: "CHANGE_ME"
+  ALICE_PASSWORD: "CHANGE_ME"
+  BOB_PASSWORD: "CHANGE_ME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ref-soap
+  labels: {app: ref-soap}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: ref-soap}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: ref-soap}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8083"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: ghcr.io/your-org/ref-soap:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8083}
+          envFrom:
+            - configMapRef: {name: ref-soap-config}
+            - secretRef: {name: ref-soap-secrets}
+          env:
+            - name: SERVER_SHUTDOWN
+              value: graceful
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec: {command: ["sh", "-c", "sleep 10"]}   # let the load balancer drop the pod first
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ref-soap
+  labels: {app: ref-soap}
+spec:
+  selector: {app: ref-soap}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ref-soap
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ref-soap}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ref-soap
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: ref-soap}

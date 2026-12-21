@@ -1,0 +1,42 @@
+# ============================================================
+#  Alertmanager — route alerts to Slack/PagerDuty/email
+#  Configure receivers below for your environment.
+# ============================================================
+
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'app']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  receiver: 'default'
+
+  routes:
+    # Security alerts → immediate notification
+    - match:
+        severity: critical
+      receiver: 'critical'
+      repeat_interval: 1h
+
+receivers:
+  - name: 'default'
+    # Configure Slack:
+    # slack_configs:
+    #   - api_url: 'YOUR_SLACK_WEBHOOK_URL'
+    #     channel: '#alerts'
+    #     text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+
+  - name: 'critical'
+    # Configure PagerDuty:
+    # pagerduty_configs:
+    #   - routing_key: 'YOUR_PAGERDUTY_KEY'
+    #     description: '{{ .CommonAnnotations.summary }}'
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'app']

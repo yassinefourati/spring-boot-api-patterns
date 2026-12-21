@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Aggregator only: lets `mvn verify` build all ten projects in one command.
+  Each project inherits from spring-boot-starter-parent directly (not from this pom)
+  so it stays independently buildable and deployable, as the reference requires.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.reference</groupId>
+    <artifactId>spring-api-reference-aggregator</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <modules>
+        <module>01-springboot-rest-api-reference</module>
+        <module>02-springboot-graphql-reference</module>
+        <module>03-springboot-soap-reference</module>
+        <module>04-springboot-grpc-reference</module>
+        <module>05-springboot-websocket-reference</module>
+        <module>06-springboot-sse-reference</module>
+        <module>07-springboot-webhook-reference</module>
+        <module>08-springboot-kafka-reference</module>
+        <module>09-springboot-rabbitmq-reference</module>
+        <module>10-springboot-file-api-reference</module>
+    </modules>
+</project>

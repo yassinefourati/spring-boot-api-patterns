@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: sse-reference
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:sse_ref}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  mvc:
+    async:
+      request-timeout: -1   # SseEmitter sets its own timeout per stream
+server:
+  port: ${SERVER_PORT:8086}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized   # details for authenticated ADMIN callers only
+      roles: ADMIN
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
+  rate-limit:
+    login-per-minute: 5
+    api-per-minute: ${API_RATE_LIMIT_PER_MINUTE:100}
+    trust-forwarded-header: ${TRUST_FORWARDED_HEADER:false}
+  security:
+    users:
+      - username: admin
+        password: ${ADMIN_PASSWORD:Admin@123!}
+        roles: [ADMIN, USER]
+      - username: alice
+        password: ${ALICE_PASSWORD:Alice@123!}
+        roles: [USER]
+      - username: bob
+        password: ${BOB_PASSWORD:Bob@123!}
+        roles: [USER]
+  sse:
+    max-streams-per-user: 6
+    replay-buffer-size: 200
+    heartbeat-interval-ms: 15000
+    metrics-interval-ms: 5000
+    metrics-persist-interval-ms: 30000
+    metrics-retention-hours: 24
+    timeouts:
+      metrics: PT1H
+      notifications: PT30M
+      audit: PT8H
+
