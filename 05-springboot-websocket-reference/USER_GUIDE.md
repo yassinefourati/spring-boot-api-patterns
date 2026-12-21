@@ -271,6 +271,9 @@ The `CONNECT` frame must include the header `Authorization: Bearer <token>`. Hea
 | `/app/rooms/{room}/leave` | `{}` | `USER_LEFT` when your last tab leaves | — |
 | `/app/ping` | `{"clientTs": <ms>}` | Reply on `/user/queue/pong`: `{pong, clientTs, serverTs}` | — |
 
+Frames are handled in parallel, so frames sent at the same instant may take effect in a different order. When one
+depends on another (e.g. `join`, then `leave`), wait for the first one's event before sending the next.
+
 The sender is always taken from your token — a `sender` field in the body is ignored.
 Rate limit: **20 frames per 10 seconds** per user. Over it, the frame is dropped and you get
 `{"status":429,"code":"RATE_LIMITED",…}` on `/user/queue/errors`; the connection stays open.

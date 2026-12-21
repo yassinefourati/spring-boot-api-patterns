@@ -140,7 +140,7 @@ class WebSocketIntegrationTest {
             new HttpEntity<>(bearer(token("admin", "Admin@123!"))), new ParameterizedTypeReference<>() {});
         assertThat(online.getBody()).anySatisfy(u -> {
             assertThat(u.get("username")).isEqualTo("bob");
-            assertThat((List<?>) u.get("rooms")).contains("engineering");
+            assertThat((List<Object>) u.get("rooms")).contains("engineering");
         });
 
         ResponseEntity<Map> created = rest.exchange("/api/admin/announcements", HttpMethod.POST,
