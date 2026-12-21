@@ -10,8 +10,6 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.*;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
 import java.util.List;
@@ -34,10 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
     "app.rate-limit.login-per-minute=1000",
     "app.rate-limit.api-per-minute=10000"
 })
-@Testcontainers
 class WebhookIntegrationTest {
 
-    @Container @ServiceConnection
+    @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     static WireMockServer receiver = new WireMockServer(wireMockConfig().dynamicPort());
@@ -53,6 +50,9 @@ class WebhookIntegrationTest {
         List<Map<String, Object>> all = rest.exchange("/api/webhooks/endpoints", HttpMethod.GET, new HttpEntity<>(h), List.class).getBody();
         all.forEach(e -> rest.exchange("/api/webhooks/endpoints/" + e.get("id"), HttpMethod.DELETE, new HttpEntity<>(h), Void.class));
     }
+
+    // Started once and left to Testcontainers to remove at JVM exit, so they outlive the Spring context
+    static { postgres.start(); }
 
     @Autowired TestRestTemplate rest;
     private final WebhookSignatureVerifier signer = new WebhookSignatureVerifier();
