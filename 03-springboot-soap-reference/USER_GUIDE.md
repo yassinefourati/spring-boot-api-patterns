@@ -246,7 +246,7 @@ soap $C '<x:CreateCustomerRequest><x:firstName>Ada</x:firstName><x:email>not-an-
   <faultcode>SOAP-ENV:Client</faultcode>
   <faultstring xml:lang="en">Validation error</faultstring>
   <detail>
-    <spring-ws:ValidationError xmlns:spring-ws="http://springframework.org/spring-ws">cvc-complex-type.2.4.a: Invalid content was found starting with element 'x:email'. One of '{"http://reference.com/soap/customers":lastName}' is expected.</spring-ws:ValidationError>
+    <spring-ws:ValidationError xmlns:spring-ws="http://springframework.org/spring-ws">cvc-complex-type.2.4.a: Invalid content was found starting with element '{"http://reference.com/soap/customers":email}'. One of '{"http://reference.com/soap/customers":lastName}' is expected.</spring-ws:ValidationError>
   </detail>
 </SOAP-ENV:Fault>
 ```

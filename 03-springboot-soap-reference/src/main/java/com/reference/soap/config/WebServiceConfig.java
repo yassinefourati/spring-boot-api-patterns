@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.ws.config.annotation.EnableWs;
-import org.springframework.ws.config.annotation.WsConfigurer;
+import org.springframework.ws.config.annotation.WsConfigurerAdapter;
 import org.springframework.ws.server.EndpointInterceptor;
 import org.springframework.ws.soap.server.endpoint.interceptor.PayloadValidatingInterceptor;
 import org.springframework.ws.transport.http.MessageDispatcherServlet;
@@ -25,7 +25,7 @@ import java.util.List;
  */
 @EnableWs
 @Configuration
-public class WebServiceConfig implements WsConfigurer {
+public class WebServiceConfig extends WsConfigurerAdapter {
 
     @Bean
     public ServletRegistrationBean<MessageDispatcherServlet> messageDispatcherServlet(ApplicationContext ctx) {
@@ -63,15 +63,21 @@ public class WebServiceConfig implements WsConfigurer {
         return d;
     }
 
-    @Override
-    public void addInterceptors(List<EndpointInterceptor> interceptors) {
+    /** A bean, because the schemas are only loaded in afterPropertiesSet(). */
+    @Bean
+    public CommonsXsdSchemaCollection validationSchemas() {
         CommonsXsdSchemaCollection schemas = new CommonsXsdSchemaCollection(
             new ClassPathResource("wsdl/customers.xsd"),
             new ClassPathResource("wsdl/products.xsd"),
             new ClassPathResource("wsdl/orders.xsd"));
         schemas.setInline(true);
+        return schemas;
+    }
+
+    @Override
+    public void addInterceptors(List<EndpointInterceptor> interceptors) {
         PayloadValidatingInterceptor validator = new PayloadValidatingInterceptor();
-        validator.setXsdSchemaCollection(schemas);
+        validator.setXsdSchemaCollection(validationSchemas());
         validator.setValidateRequest(true);
         // Responses are produced from validated data; validate them in tests (see SoapIntegrationTest)
         validator.setValidateResponse(false);
