@@ -234,7 +234,7 @@ curl -s -X POST http://localhost:8088/api/kafka/dlq/<id>/replay -H "Authorizatio
 curl -s -X POST 'http://localhost:8088/api/kafka/dlq/replay-all?topic=order.created' -H "Authorization: Bearer $ADMIN"
 curl -s -X POST http://localhost:8088/api/kafka/dlq/<id>/discard -H "Authorization: Bearer $ADMIN"    # will never work → close it
 curl -s http://localhost:8088/api/kafka/dlq/stats -H "Authorization: Bearer $ADMIN"
-# {"order.created":{"DISCARDED":1,"NEW":0,"REPLAYED":1}}
+# {"order.created":{"DISCARDED":1,"REPLAYED":1}}   (statuses with no entries are left out)
 ```
 
 Replay sends the original message to its original topic. If the cause is not fixed it will land in the DLT again (as a
@@ -251,7 +251,7 @@ curl -s 'http://localhost:8088/api/kafka/event-log?topic=user.created' -H "Autho
 ```
 
 Both are processed: the consumer converts version 1 (`name`) into version 2 (`firstName` = "Grace", `lastName` =
-"Brewster Hopper") before handling it. This is how producers and consumers can be upgraded at different times.
+"Brewster Hopper") before handling it, so the event log shows `version: 2` for both. This is how producers and consumers can be upgraded at different times.
 
 ### Scenario G — Operations checks
 
