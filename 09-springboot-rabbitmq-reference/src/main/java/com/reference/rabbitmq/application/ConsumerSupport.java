@@ -1,5 +1,9 @@
 package com.reference.rabbitmq.application;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.rabbitmq.client.Channel;
 import com.reference.rabbitmq.domain.*;
 import com.reference.rabbitmq.messaging.PermanentFailure;
@@ -35,6 +39,8 @@ public class ConsumerSupport {
 
     private static final Logger log = LoggerFactory.getLogger(ConsumerSupport.class);
 
+    private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
     private final TransactionTemplate tx;
     private final ProcessedMessageRepository processed;
     private final MessageLogRepository messageLog;
@@ -64,12 +70,11 @@ public class ConsumerSupport {
 
         try {
             tx.executeWithoutResult(s -> {
-                if (processed.existsById(new ProcessedMessage.Key(queue, messageId))) {
+                if (processed.claim(queue, messageId) == 0) {
                     messageLog.save(entry(p, queue, messageId, body, MessageLog.Status.DUPLICATE, attempt, null));
                     return;
                 }
                 work.accept(body);
-                processed.save(new ProcessedMessage(queue, messageId));
                 messageLog.save(entry(p, queue, messageId, body, MessageLog.Status.PROCESSED, attempt, null));
             });
             channel.basicAck(tag, false);
@@ -139,15 +144,20 @@ public class ConsumerSupport {
     }
 
     private static MessageLog entry(MessageProperties p, String queue, String id, String body, MessageLog.Status s, int attempt, String error) {
-        String json = body.isBlank() || !(body.trim().startsWith("{") || body.trim().startsWith("[")) ? quote(body) : body;
+        String json = asJson(body);
         Object type = p.getHeaders().get("__TypeId__");
         return new MessageLog(p.getReceivedExchange(), p.getReceivedRoutingKey(), queue, id,
             type == null ? null : type.toString().replaceAll(".*[.$]", ""), json, s, attempt, error);
     }
 
-    /** message_log.payload is JSONB: wrap non-JSON bodies as a JSON string. */
-    private static String quote(String s) {
-        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\"";
+    /** message_log.payload is JSONB: anything that is not valid JSON is stored as a JSON string. */
+    private static String asJson(String body) {
+        try {
+            if (!JSON.readTree(body).isMissingNode()) return body;
+        } catch (JsonProcessingException e) {
+            // not JSON: quoted below
+        }
+        return TextNode.valueOf(body).toString();
     }
 
     private void count(String queue, String outcome) {

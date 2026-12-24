@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
 import org.testcontainers.lifecycle.Startables;
@@ -38,6 +39,7 @@ class RabbitFlowIntegrationTest {
 
     @Autowired TestRestTemplate rest;
     @Autowired RabbitTemplate template;
+    @Autowired JdbcTemplate jdbc;
 
     // ── helpers ──────────────────────────────────────────────────────────
 
@@ -118,7 +120,29 @@ class RabbitFlowIntegrationTest {
         template.send("orders.direct", "order.created", org.springframework.amqp.core.MessageBuilder.withBody("{not json".getBytes())
             .setContentType(MessageProperties.CONTENT_TYPE_JSON).setMessageId(id).build());
         await(() -> page("/api/rabbitmq/parking?size=100").stream().anyMatch(p -> id.equals(p.get("messageId"))));
+        await(() -> log("orders.q", id).stream().anyMatch(e -> "PARKED".equals(e.get("status"))));
         assertThat(log("orders.q", id)).noneMatch(e -> "RETRYING".equals(e.get("status")));
+    }
+
+    /** Several consumers get copies of the same message at the same moment. */
+    @Test
+    void concurrent_copies_are_processed_once() throws Exception {
+        List<String> ids = java.util.stream.Stream.generate(() -> UUID.randomUUID().toString()).limit(25).toList();
+        for (String id : ids) {
+            for (int copy = 0; copy < 4; copy++) {
+                template.send("orders.direct", "order.created", org.springframework.amqp.core.MessageBuilder.withBody(
+                    ("{\"orderId\":\"" + id + "\",\"customerId\":\"c-race\",\"amountCents\":10,\"currency\":\"EUR\"}").getBytes())
+                    .setContentType(MessageProperties.CONTENT_TYPE_JSON).setMessageId(id).build());
+            }
+        }
+        for (String id : ids) {
+            await(() -> count(id, "PROCESSED") + count(id, "DUPLICATE") >= 4);
+            assertThat(count(id, "PROCESSED")).as("times %s was processed", id).isEqualTo(1);
+        }
+    }
+
+    private int count(String messageId, String status) {
+        return jdbc.queryForObject("SELECT count(*) FROM message_log WHERE message_id = ? AND status = ?", Integer.class, messageId, status);
     }
 
     @Test
@@ -129,7 +153,6 @@ class RabbitFlowIntegrationTest {
             template.send("orders.direct", "order.created", org.springframework.amqp.core.MessageBuilder.withBody(body.getBytes())
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON).setMessageId(id).build());
         }
-        // two consumers may race on the same id: the loser's insert fails, it is retried and then seen as a duplicate
         await(() -> log("orders.q", id).stream().anyMatch(e -> "DUPLICATE".equals(e.get("status"))));
         assertThat(log("orders.q", id)).filteredOn(e -> "PROCESSED".equals(e.get("status"))).hasSize(1);
     }

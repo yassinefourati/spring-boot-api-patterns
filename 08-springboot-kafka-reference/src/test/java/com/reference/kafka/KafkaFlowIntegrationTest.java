@@ -40,6 +40,7 @@ class KafkaFlowIntegrationTest {
 
     @Autowired TestRestTemplate rest;
     @Autowired KafkaTemplate<String, String> template;
+    @Autowired com.reference.kafka.application.IdempotentConsumer idempotentConsumer;
 
     // ── helpers ──────────────────────────────────────────────────────────
 
@@ -166,5 +167,22 @@ class KafkaFlowIntegrationTest {
             "customerId", "c", "currency", "EURO", "lines", List.of()), auth("alice", "Alice@123!")), Map.class)
             .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(rest.getForEntity("/api/orders/" + UUID.randomUUID(), Map.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    /** Can happen around a rebalance: the old and the new owner of a partition handle the same record. */
+    @Test
+    void two_consumers_handling_the_same_event_apply_it_once() throws Exception {
+        String json = "{\"eventId\":\"" + java.util.UUID.randomUUID() + "\",\"eventType\":\"user.created\",\"version\":2,"
+            + "\"occurredAt\":\"2024-01-01T00:00:00Z\",\"data\":{\"userId\":\"" + java.util.UUID.randomUUID() + "\",\"email\":\"a@example.com\",\"firstName\":\"Ada\",\"lastName\":\"Lovelace\"}}";
+        var record = new org.apache.kafka.clients.consumer.ConsumerRecord<>("user.created", 0, 0L, "k", json);
+        var applied = new java.util.concurrent.atomic.AtomicInteger();
+        Runnable consume = () -> idempotentConsumer.handle("race-test", record, e -> {
+            applied.incrementAndGet();
+            try { Thread.sleep(500); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+        });
+        var first = java.util.concurrent.CompletableFuture.runAsync(consume);
+        var second = java.util.concurrent.CompletableFuture.runAsync(consume);
+        java.util.concurrent.CompletableFuture.allOf(first, second).get(20, java.util.concurrent.TimeUnit.SECONDS);
+        assertThat(applied).hasValue(1);
     }
 }

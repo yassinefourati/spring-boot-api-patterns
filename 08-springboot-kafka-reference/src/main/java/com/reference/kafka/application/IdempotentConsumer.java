@@ -41,14 +41,13 @@ public class IdempotentConsumer {
     @Transactional
     public void handle(String consumerGroup, ConsumerRecord<String, String> record, Consumer<EventEnvelope> action) {
         EventEnvelope event = codec.decode(record.value());
-        if (processed.existsById(new ProcessedEvent.Key(consumerGroup, event.eventId()))) {
+        if (processed.claim(consumerGroup, event.eventId()) == 0) {
             log.info("Skipping duplicate {} {} for {}", event.eventType(), event.eventId(), consumerGroup);
             eventLog.save(entry(consumerGroup, record, event, "DUPLICATE"));
             meters.counter("kafka.consumer.events", "group", consumerGroup, "topic", record.topic(), "outcome", "duplicate").increment();
             return;
         }
         action.accept(event);
-        processed.save(new ProcessedEvent(consumerGroup, event.eventId()));
         eventLog.save(entry(consumerGroup, record, event, "PROCESSED"));
         meters.counter("kafka.consumer.events", "group", consumerGroup, "topic", record.topic(), "outcome", "processed").increment();
     }
