@@ -45,11 +45,12 @@ at your identity provider's signing key or JWKS, or reuse project 01's database-
 ## Production checklist
 
 - [ ] Set `JWT_SECRET` (≥ 32 random bytes) from a secret store — with the `prod` profile the application does not start with the public default; rotate by deploying a new key.
+- [ ] Set `ADMIN_PASSWORD`, `ALICE_PASSWORD` and `BOB_PASSWORD` (or remove the users from `app.security.users`): with the `prod` profile the application does not start with the public defaults.
 - [ ] Replace the demo users with your identity provider.
 - [ ] Serve only over HTTPS (TLS at the ingress/load balancer).
 - [ ] Set `TRUST_FORWARDED_HEADER=true` only when a trusted proxy sets `X-Forwarded-For`.
 - [ ] Restrict `/actuator/prometheus` to the monitoring network (it is public by default for local scraping).
 - [ ] Run as the non-root user from the Dockerfile with a read-only root filesystem (see `k8s/deployment.yml`).
 - [ ] Keep `WEBHOOK_ALLOW_PRIVATE_TARGETS=false` (it exists only for local tests).
-- [ ] Set real `GITHUB_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET` and partner secrets.
+- [ ] Set real `GITHUB_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET` and partner secrets — with the `prod` profile the application does not start with the defaults.
 - [ ] Encrypt endpoint secrets at rest (e.g. a KMS-backed JPA converter) if the database is shared.

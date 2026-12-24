@@ -75,10 +75,10 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `JWT_EXPIRATION_MS` | `900000` | Access token lifetime (15 min) |
 | `API_RATE_LIMIT_PER_MINUTE` | `100` | Requests per minute per client |
 | `TRUST_FORWARDED_HEADER` | `false` | Use `X-Forwarded-For` for rate limiting — only behind a proxy you control |
-| `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
+| `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` / `MANAGER_PASSWORD` | — | Replace the demo passwords of the seeded users at startup (a password changed later in the app is kept). With `prod`, `ADMIN_PASSWORD` is required and demo users without their own password are deactivated |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` or the demo admin password |
 | `JWT_REFRESH_MS` | `604800000` | Refresh token lifetime (7 days) |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `localhost` / `6379` / — | Cache |
 | `CACHE_TYPE` | `redis` | `simple` to run without Redis |

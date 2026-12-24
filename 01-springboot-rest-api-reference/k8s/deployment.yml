@@ -26,7 +26,7 @@ stringData:
   JWT_SECRET: "CHANGE_ME"
   ADMIN_PASSWORD: "CHANGE_ME"
   ALICE_PASSWORD: "CHANGE_ME"
-  BOB_PASSWORD: "CHANGE_ME"
+  BOB_PASSWORD: "CHANGE_ME"       # demo users still at CHANGE_ME are deactivated; only ADMIN_PASSWORD is required
 ---
 apiVersion: apps/v1
 kind: Deployment

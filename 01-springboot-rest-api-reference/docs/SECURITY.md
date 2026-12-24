@@ -45,6 +45,7 @@ CORS: only the origins in `CORS_ORIGINS`.
 ## Production checklist
 
 - [ ] Set `JWT_SECRET` (≥ 32 random bytes) from a secret store — with the `prod` profile the application does not start with the public default; rotate by deploying a new key.
+- [ ] Set `ADMIN_PASSWORD`: with the `prod` profile the application does not start while `admin` has the demo password, and deactivates the other demo users that still have theirs.
 - [ ] Replace the demo users with your identity provider.
 - [ ] Serve only over HTTPS (TLS at the ingress/load balancer).
 - [ ] Set `TRUST_FORWARDED_HEADER=true` only when a trusted proxy sets `X-Forwarded-For`.

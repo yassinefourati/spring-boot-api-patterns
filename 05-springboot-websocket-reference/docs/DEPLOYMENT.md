@@ -75,10 +75,10 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `JWT_EXPIRATION_MS` | `900000` | Access token lifetime (15 min) |
 | `API_RATE_LIMIT_PER_MINUTE` | `100` | Requests per minute per client |
 | `TRUST_FORWARDED_HEADER` | `false` | Use `X-Forwarded-For` for rate limiting — only behind a proxy you control |
-| `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
+| `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts — **required with `prod`**, which refuses the defaults |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` or demo passwords |
 | `WS_ALLOWED_ORIGINS` | `http://localhost:*,http://127.0.0.1:*` | Allowed browser origins for `/ws` |
 | `app.websocket.max-message-bytes` | `16384` | Largest STOMP frame accepted |
 | `app.websocket.messages-per-10-seconds` | `20` | Per-user send rate |

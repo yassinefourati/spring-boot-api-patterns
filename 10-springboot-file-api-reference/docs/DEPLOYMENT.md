@@ -75,10 +75,10 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `JWT_EXPIRATION_MS` | `900000` | Access token lifetime (15 min) |
 | `API_RATE_LIMIT_PER_MINUTE` | `100` | Requests per minute per client |
 | `TRUST_FORWARDED_HEADER` | `false` | Use `X-Forwarded-For` for rate limiting — only behind a proxy you control |
-| `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
+| `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts — **required with `prod`**, which refuses the defaults |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` or demo passwords |
 | `FILE_STORAGE_PROVIDER` | `minio` | `minio` (any S3-compatible server, e.g. RustFS), `s3`, `azure`, `local` |
 | `S3_ENDPOINT` / `S3_PUBLIC_ENDPOINT` | `http://localhost:9000` / — | API endpoint, and the host clients use in presigned URLs |
 | `S3_BUCKET` / `S3_REGION` | `file-api-uploads` / `us-east-1` | Bucket |

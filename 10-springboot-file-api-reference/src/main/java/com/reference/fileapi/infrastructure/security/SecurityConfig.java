@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -56,7 +57,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public UserDetailsService userDetailsService(SecurityUsersProperties props, PasswordEncoder encoder) {
+    public UserDetailsService userDetailsService(SecurityUsersProperties props, PasswordEncoder encoder, Environment environment) {
+        DemoPasswordGuard.check(props, environment);
         InMemoryUserDetailsManager manager = new InMemoryUserDetailsManager();
         props.users().forEach(u -> manager.createUser(User.withUsername(u.username())
             .password(encoder.encode(u.password()))
