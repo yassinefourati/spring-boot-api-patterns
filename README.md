@@ -1,5 +1,7 @@
 # Spring Boot API Reference Collection
 
+[![Tests](https://github.com/yassinefourati/spring-boot-api-patterns/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yassinefourati/spring-boot-api-patterns/actions/workflows/tests.yml)
+
 Ten standalone Spring Boot 3.5 / Java 21 projects, one per API style or messaging technology. Each one is a
 complete, deployable service with its own database, security, tests, Docker image, Kubernetes manifests and
 documentation, so you can copy the one you need.
