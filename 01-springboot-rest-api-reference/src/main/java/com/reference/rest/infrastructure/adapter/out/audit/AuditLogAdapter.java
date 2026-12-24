@@ -1,7 +1,7 @@
 package com.reference.rest.infrastructure.adapter.out.audit;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.reference.rest.application.port.out.AuditLogPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

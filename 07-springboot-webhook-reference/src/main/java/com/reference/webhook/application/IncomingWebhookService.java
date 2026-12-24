@@ -1,7 +1,7 @@
 package com.reference.webhook.application;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.reference.webhook.domain.IncomingEvent;
 import com.reference.webhook.domain.IncomingEventRepository;
 import org.slf4j.Logger;
@@ -97,12 +97,12 @@ public class IncomingWebhookService {
     private void route(String source, String type, JsonNode body) {
         switch (source + ":" + type) {
             case "github:push" -> publisher.publish("repository.pushed", Map.of(
-                "repository", body.path("repository").path("full_name").asText(""),
-                "ref", body.path("ref").asText(""),
+                "repository", body.path("repository").path("full_name").asString(""),
+                "ref", body.path("ref").asString(""),
                 "commits", body.path("commits").size()));
             case "github:pull_request" -> publisher.publish("repository.pull_request", Map.of(
-                "repository", body.path("repository").path("full_name").asText(""),
-                "action", body.path("action").asText(""),
+                "repository", body.path("repository").path("full_name").asString(""),
+                "action", body.path("action").asString(""),
                 "number", body.path("number").asInt()));
             case "stripe:payment_intent.succeeded" -> publisher.publish("payment.processed", stripeAmount(body));
             case "stripe:charge.refunded" -> publisher.publish("payment.refunded", stripeAmount(body));
@@ -113,9 +113,9 @@ public class IncomingWebhookService {
     private static Map<String, Object> stripeAmount(JsonNode body) {
         JsonNode obj = body.path("data").path("object");
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("providerId", obj.path("id").asText(""));
+        m.put("providerId", obj.path("id").asString(""));
         m.put("amount", obj.path("amount").asLong());
-        m.put("currency", obj.path("currency").asText(""));
+        m.put("currency", obj.path("currency").asString(""));
         return m;
     }
 
@@ -124,7 +124,7 @@ public class IncomingWebhookService {
             JsonNode node = json.readTree(payload);
             if (node == null || !node.isObject()) throw new IllegalArgumentException("Payload must be a JSON object");
             return node;
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalArgumentException("Payload is not valid JSON");
         }
     }

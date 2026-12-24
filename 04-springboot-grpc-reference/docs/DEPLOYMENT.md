@@ -61,7 +61,7 @@ on `flyway_schema_history` ensures only one applies them.
 With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service automatically.
 
 **Tracing**: every request gets a trace id (in logs and in 500 responses). To export spans, set
-`MANAGEMENT_OTLP_TRACING_ENDPOINT=http://localhost:4318/v1/traces` and open Jaeger at http://localhost:16686
+`MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://localhost:4318/v1/traces` and open Jaeger at http://localhost:16686
 (`make infra-up` starts it). `TRACING_SAMPLE_RATE` controls the sampled share (1.0 locally, 0.1 is a common production value).
 
 ## Configuration
@@ -77,6 +77,6 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `TRUST_FORWARDED_HEADER` | `false` | Use `X-Forwarded-For` for rate limiting — only behind a proxy you control |
 | `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
-| `MANAGEMENT_OTLP_TRACING_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
+| `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
 | `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
 | `GRPC_PORT` | `9095` | gRPC server port |

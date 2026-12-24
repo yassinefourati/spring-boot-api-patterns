@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.*;
 import org.springframework.http.HttpStatusCode;
 
@@ -78,7 +78,7 @@ class AuthIntegrationTest extends BaseIntegrationTest {
         ResponseEntity<Map> resp = restTemplate.postForEntity(
             "/api/v1/auth/refresh", body, Map.class);
 
-        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @Test @Order(5)
@@ -139,7 +139,7 @@ class AuthIntegrationTest extends BaseIntegrationTest {
         ResponseEntity<Map> refreshResp = restTemplate.postForEntity(
             "/api/v1/auth/refresh", body, Map.class);
         assertThat(refreshResp.getStatusCode()).isIn(
-            HttpStatus.UNPROCESSABLE_ENTITY, HttpStatus.BAD_REQUEST);
+            HttpStatus.UNPROCESSABLE_CONTENT, HttpStatus.BAD_REQUEST);
     }
 
     @Test @Order(9)
@@ -172,7 +172,7 @@ class AuthIntegrationTest extends BaseIntegrationTest {
         assertThat(reuse.getBody()).containsEntry("errorCode", "TOKEN_REUSE");
 
         ResponseEntity<Map> successor = restTemplate.postForEntity("/api/v1/auth/refresh", Map.of("refreshToken", second), Map.class);
-        assertThat(successor.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(successor.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     /** Each caller gets its own rate-limit bucket through X-Forwarded-For. */

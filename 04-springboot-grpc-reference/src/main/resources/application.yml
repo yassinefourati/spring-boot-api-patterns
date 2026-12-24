@@ -11,12 +11,32 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  grpc:
+    server:
+      port: ${GRPC_PORT:9095}
+      reflection:
+        enabled: true                   # lets grpcurl discover the API; disable if not wanted in production
+      health:
+        enabled: true
+      inbound:
+        message:
+          max-size: 4MB
+    client:
+      channel:
+        product:
+          target: static://localhost:${GRPC_PORT:9095}   # plaintext; use TLS (ssl.enabled) between services in production
+  jackson:
+    mapper:
+      sort-properties-alphabetically: false   # keep fields in the order they are declared
+    deserialization:
+      fail-on-null-for-primitives: false       # a missing number is reported by validation, per field
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
 
 server:
   port: ${SERVER_PORT:8084}
-  error:
-    include-message: never
-    include-stacktrace: never
 
 management:
   endpoints:
@@ -64,14 +84,3 @@ app:
       - username: bob
         password: ${BOB_PASSWORD:Bob@123!}
         roles: [USER]
-
-grpc:
-  server:
-    port: ${GRPC_PORT:9095}
-    reflection-service-enabled: true      # lets grpcurl discover the API; disable if not wanted in production
-    health-service-enabled: true
-    max-inbound-message-size: 4MB
-  client:
-    product:
-      address: static://localhost:${GRPC_PORT:9095}
-      negotiation-type: plaintext       # use TLS between services in production

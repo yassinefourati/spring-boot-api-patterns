@@ -1,7 +1,7 @@
 package com.reference.webhook.application;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.reference.webhook.domain.WebhookDelivery;
 import com.reference.webhook.domain.WebhookDeliveryRepository;
 import com.reference.webhook.domain.WebhookEndpoint;
@@ -74,7 +74,7 @@ public class EventPublisher {
         m.put("data", data == null ? Map.of() : data);
         try {
             return json.writeValueAsString(m);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Event data is not serializable to JSON");
         }
     }

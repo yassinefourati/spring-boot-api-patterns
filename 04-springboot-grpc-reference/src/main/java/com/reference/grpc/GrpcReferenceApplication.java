@@ -1,6 +1,6 @@
 package com.reference.grpc;
 
-import net.devh.boot.grpc.server.autoconfigure.GrpcServerSecurityAutoConfiguration;
+import org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerSecurityAutoConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 

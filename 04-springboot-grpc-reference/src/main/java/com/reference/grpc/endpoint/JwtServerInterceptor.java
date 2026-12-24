@@ -4,7 +4,8 @@ import com.reference.grpc.infrastructure.security.JwtService;
 import io.grpc.*;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import net.devh.boot.grpc.server.interceptor.GrpcGlobalServerInterceptor;
+import org.springframework.grpc.server.GlobalServerInterceptor;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Set;
@@ -13,7 +14,8 @@ import java.util.Set;
  * Authenticates every gRPC call from the "authorization: Bearer <jwt>" metadata entry.
  * Health checks and server reflection stay open so load balancers and grpcurl can use them.
  */
-@GrpcGlobalServerInterceptor
+@Component
+@GlobalServerInterceptor
 public class JwtServerInterceptor implements ServerInterceptor {
 
     static final Metadata.Key<String> AUTHORIZATION = Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER);

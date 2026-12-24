@@ -5,7 +5,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.*;
@@ -97,7 +97,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ProblemDetail handleBusiness(BusinessException ex, WebRequest req) {
         log.warn("Business rule violation [{}]: {}", ex.getErrorCode(), ex.getMessage());
-        ProblemDetail p = problem(HttpStatus.UNPROCESSABLE_ENTITY, BASE + "/business-rule-violation",
+        ProblemDetail p = problem(HttpStatus.UNPROCESSABLE_CONTENT, BASE + "/business-rule-violation",
             "Business Rule Violation", ex.getMessage(), req);
         p.setProperty("errorCode", ex.getErrorCode());
         return p;
@@ -106,7 +106,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InsufficientStockException.class)
     public ProblemDetail handleInsufficientStock(InsufficientStockException ex, WebRequest req) {
         log.warn("Insufficient stock: {}", ex.getMessage());
-        ProblemDetail p = problem(HttpStatus.UNPROCESSABLE_ENTITY, BASE + "/insufficient-stock",
+        ProblemDetail p = problem(HttpStatus.UNPROCESSABLE_CONTENT, BASE + "/insufficient-stock",
             "Insufficient Stock", ex.getMessage(), req);
         p.setProperty("productId",  ex.getProductId());
         p.setProperty("requested",  ex.getRequested());
@@ -117,7 +117,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidOperationException.class)
     public ProblemDetail handleInvalidOp(InvalidOperationException ex, WebRequest req) {
         log.warn("Invalid operation [{}]: {}", ex.getOperation(), ex.getMessage());
-        ProblemDetail p = problem(HttpStatus.UNPROCESSABLE_ENTITY, BASE + "/invalid-operation",
+        ProblemDetail p = problem(HttpStatus.UNPROCESSABLE_CONTENT, BASE + "/invalid-operation",
             "Invalid Operation", ex.getMessage(), req);
         p.setProperty("operation", ex.getOperation());
         p.setProperty("reason",    ex.getReason());
@@ -171,7 +171,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatusCode status, WebRequest req) {
 
         Map<String, Object> errors = new LinkedHashMap<>();
-        ex.getAllValidationResults().forEach(result -> {
+        ex.getParameterValidationResults().forEach(result -> {
             String index = result instanceof ParameterErrors pe && pe.getContainerIndex() != null
                 ? "[" + pe.getContainerIndex() + "]." : "";
             result.getResolvableErrors().forEach(err -> errors.put(
@@ -307,13 +307,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(415).body(p);
     }
 
-    // ── 413 Payload Too Large ─────────────────────────────────────────────────
+    // ── 413 Content Too Large ─────────────────────────────────────────────────
 
     /** Spring 6.1's ResponseEntityExceptionHandler already maps this exception, so it is overridden, not re-declared. */
     @Override
     protected ResponseEntity<Object> handleMaxUploadSizeExceededException(@NonNull MaxUploadSizeExceededException ex, @NonNull HttpHeaders headers,
                                                                           @NonNull HttpStatusCode status, @NonNull WebRequest req) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem(HttpStatus.PAYLOAD_TOO_LARGE, BASE + "/file-too-large",
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(problem(HttpStatus.CONTENT_TOO_LARGE, BASE + "/file-too-large",
             "File Too Large",
             "Uploaded file exceeds the maximum allowed size", req));
     }

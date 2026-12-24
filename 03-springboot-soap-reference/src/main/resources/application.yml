@@ -13,11 +13,18 @@ spring:
     enabled: true
   webservices:
     path: /ws
+  jackson:
+    mapper:
+      sort-properties-alphabetically: false   # keep fields in the order they are declared
+    deserialization:
+      fail-on-null-for-primitives: false       # a missing number is reported by validation, per field
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+
 server:
   port: ${SERVER_PORT:8083}
-  error:
-    include-message: never
-    include-stacktrace: never
 
 management:
   endpoints:

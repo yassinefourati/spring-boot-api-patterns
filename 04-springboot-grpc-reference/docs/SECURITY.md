@@ -36,9 +36,9 @@ Missing/invalid token → `UNAUTHENTICATED`; missing role → `PERMISSION_DENIED
 
 ## gRPC-specific notes
 
-- Use TLS in production (`grpc.server.security.enabled=true` with a certificate, or terminate TLS at a gRPC-aware proxy such as Envoy).
+- Use TLS in production (`spring.grpc.server.ssl.bundle` naming an SSL bundle with your certificate, or terminate TLS at a gRPC-aware proxy such as Envoy).
 - Set **deadlines** on every client call (`withDeadlineAfter`); the sample client does.
-- Limit inbound message size (`grpc.server.max-inbound-message-size`, default 4 MB) and stream lengths for client streams.
+- Limit inbound message size (`spring.grpc.server.inbound.message.max-size`, default 4 MB) and stream lengths for client streams.
 
 ## Production checklist
 

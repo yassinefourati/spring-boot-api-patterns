@@ -2,7 +2,7 @@
 
 Three live event streams (metrics, notifications, audit) with replay after reconnect, heartbeats, per-user limits and a live dashboard.
 
-Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.5, PostgreSQL + Flyway,
+Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 4.2, PostgreSQL + Flyway,
 JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontainers, Docker and Kubernetes.
 
 ## What it shows

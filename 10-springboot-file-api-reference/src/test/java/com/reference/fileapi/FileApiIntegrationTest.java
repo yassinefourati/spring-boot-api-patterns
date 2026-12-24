@@ -3,7 +3,8 @@ package com.reference.fileapi;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
@@ -12,7 +13,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.lifecycle.Startables;
 
@@ -31,6 +32,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "app.rate-limit.login-per-minute=1000",
     "app.rate-limit.api-per-minute=10000",
@@ -40,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FileApiIntegrationTest {
 
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
 
     static GenericContainer<?> rustfs = new GenericContainer<>("rustfs/rustfs:1.1.0")
         .withEnv("RUSTFS_ACCESS_KEY", "minioadmin")
@@ -156,7 +158,7 @@ class FileApiIntegrationTest {
         assertThat(upload("/api/files", "x.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"
             .getBytes(StandardCharsets.UTF_8), alice()).getStatusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         assertThat(upload("/api/files", "empty.txt", new byte[0], alice()).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(upload("/api/files", "big.txt", new byte[2 * 1024 * 1024], alice()).getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+        assertThat(upload("/api/files", "big.txt", new byte[2 * 1024 * 1024], alice()).getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
         assertThat(upload("/api/files", "t.txt", "x".getBytes(), alice(), "bad tag!").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 

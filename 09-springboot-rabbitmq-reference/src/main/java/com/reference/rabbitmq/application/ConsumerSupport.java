@@ -1,9 +1,10 @@
 package com.reference.rabbitmq.application;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.TextNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.StringNode;
 import com.rabbitmq.client.Channel;
 import com.reference.rabbitmq.domain.*;
 import com.reference.rabbitmq.messaging.PermanentFailure;
@@ -39,7 +40,7 @@ public class ConsumerSupport {
 
     private static final Logger log = LoggerFactory.getLogger(ConsumerSupport.class);
 
-    private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+    private static final ObjectMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
 
     private final TransactionTemplate tx;
     private final ProcessedMessageRepository processed;
@@ -154,10 +155,10 @@ public class ConsumerSupport {
     private static String asJson(String body) {
         try {
             if (!JSON.readTree(body).isMissingNode()) return body;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // not JSON: quoted below
         }
-        return TextNode.valueOf(body).toString();
+        return StringNode.valueOf(body).toString();
     }
 
     private void count(String queue, String outcome) {

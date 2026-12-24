@@ -118,9 +118,9 @@ Every response has a **status code** (a number) and usually a **JSON body**.
 | `403 Forbidden` | Valid token, but your role is not allowed | Use an account with the right role |
 | `404 Not Found` | That id/path does not exist (or is not yours) | Check the id |
 | `409 Conflict` | Clashes with existing data (duplicate, changed by someone else, wrong state) | Read `detail`; reload and retry if it was a concurrent change |
-| `413 Payload Too Large` | Body/file too big | Send less |
+| `413 Content Too Large` | Body/file too big | Send less |
 | `415 Unsupported Media Type` | Wrong `Content-Type` or file type | Use the type the endpoint expects |
-| `422 Unprocessable Entity` | Input is well-formed but breaks a business rule | Read `detail` / `errorCode` |
+| `422 Unprocessable Content` | Input is well-formed but breaks a business rule | Read `detail` / `errorCode` |
 | `429 Too Many Requests` | Rate limit hit | Wait the seconds in the `Retry-After` header |
 | `500 Internal Server Error` | Bug or outage on the server | Retry later; give the `traceId` to support |
 | `503 Service Unavailable` | A dependency (broker, scanner, storage) is down | Retry later |

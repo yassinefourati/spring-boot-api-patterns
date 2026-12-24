@@ -1,9 +1,9 @@
 package com.reference.kafka.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -38,7 +38,7 @@ public class EventCodec {
     public String encode(EventEnvelope envelope) {
         try {
             return json.writeValueAsString(envelope);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Event is not serializable", e);
         }
     }
@@ -48,7 +48,7 @@ public class EventCodec {
         EventEnvelope e;
         try {
             e = json.readValue(value, EventEnvelope.class);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new InvalidEventException("Message is not a valid event envelope: " + ex.getOriginalMessage(), ex);
         }
         if (e.eventId() == null || e.eventType() == null || e.data() == null || !e.data().isObject())
@@ -63,7 +63,7 @@ public class EventCodec {
     public <T> T data(EventEnvelope e, Class<T> type) {
         try {
             return json.treeToValue(e.data(), type);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new InvalidEventException("Payload does not match " + type.getSimpleName() + ": " + ex.getOriginalMessage(), ex);
         }
     }
@@ -82,7 +82,7 @@ public class EventCodec {
     /** v1 {name:"Ada Lovelace"} → v2 {firstName:"Ada", lastName:"Lovelace"} */
     private EventEnvelope userCreatedV1toV2(EventEnvelope e) {
         ObjectNode data = ((ObjectNode) e.data()).deepCopy();
-        String name = data.path("name").asText("").trim();
+        String name = data.path("name").asString("").trim();
         int space = name.indexOf(' ');
         data.put("firstName", space < 0 ? name : name.substring(0, space));
         data.put("lastName", space < 0 ? "" : name.substring(space + 1).trim());
@@ -91,6 +91,6 @@ public class EventCodec {
     }
 
     public JsonNode tree(String value) {
-        try { return json.readTree(value); } catch (JsonProcessingException e) { return null; }
+        try { return json.readTree(value); } catch (JacksonException e) { return null; }
     }
 }

@@ -12,7 +12,8 @@ spring:
   flyway:
     enabled: true
   graphql:
-    path: /graphql
+    http:
+      path: /graphql
     graphiql:
       enabled: ${GRAPHIQL_ENABLED:true}   # disable in production
     websocket:
@@ -20,11 +21,18 @@ spring:
     schema:
       introspection:
         enabled: ${GRAPHQL_INTROSPECTION:true}
+  jackson:
+    mapper:
+      sort-properties-alphabetically: false   # keep fields in the order they are declared
+    deserialization:
+      fail-on-null-for-primitives: false       # a missing number is reported by validation, per field
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+
 server:
   port: ${SERVER_PORT:8082}
-  error:
-    include-message: never
-    include-stacktrace: never
 
 management:
   endpoints:

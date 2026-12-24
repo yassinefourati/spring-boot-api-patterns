@@ -1,7 +1,6 @@
 package com.reference.kafka;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import com.reference.kafka.messaging.EventCodec;
 import com.reference.kafka.messaging.EventEnvelope;
 import com.reference.kafka.messaging.Events;
@@ -15,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EventCodecTest {
 
-    private final EventCodec codec = new EventCodec(new ObjectMapper().registerModule(new JavaTimeModule()));
+    private final EventCodec codec = new EventCodec(new ObjectMapper());
 
     @Test
     void v1_user_created_is_upcast_to_v2() {

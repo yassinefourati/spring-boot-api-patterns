@@ -158,7 +158,7 @@ public class FileService {
         try {
             VirusScanner.Result r = scanner.scan(file);
             Counter.builder("api.virus_scans").tag("result", r.clean() ? "clean" : "infected").register(meters).increment();
-            if (!r.clean()) throw problem(HttpStatus.UNPROCESSABLE_ENTITY, "Upload rejected: malware detected (" + r.threat() + ")");
+            if (!r.clean()) throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "Upload rejected: malware detected (" + r.threat() + ")");
         } catch (VirusScanner.ScannerUnavailableException e) {
             Counter.builder("api.virus_scans").tag("result", "unavailable").register(meters).increment();
             if (!scanFailOpen) throw problem(HttpStatus.SERVICE_UNAVAILABLE, "Virus scanner unavailable, try again later");

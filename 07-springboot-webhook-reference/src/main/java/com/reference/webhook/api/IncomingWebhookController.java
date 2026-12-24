@@ -1,7 +1,7 @@
 package com.reference.webhook.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.reference.webhook.application.IncomingWebhookService;
 import com.reference.webhook.application.IncomingWebhookService.Receipt;
 import com.reference.webhook.application.WebhookProperties;
@@ -71,8 +71,8 @@ public class IncomingWebhookController {
             return unauthorized("stripe");
         JsonNode body;
         try { body = json.readTree(payload); } catch (Exception e) { return problem(HttpStatus.BAD_REQUEST, "Payload is not valid JSON"); }
-        String id = body.path("id").asText(null);
-        String type = body.path("type").asText(null);
+        String id = body.path("id").asString(null);
+        String type = body.path("type").asString(null);
         if (id == null || type == null) return problem(HttpStatus.BAD_REQUEST, "Stripe event must contain 'id' and 'type'");
         return accepted(service.receive("stripe", id, type, payload));
     }
@@ -98,7 +98,7 @@ public class IncomingWebhookController {
     private ResponseEntity<?> precheck(String payload) {
         if (payload == null || payload.isBlank()) return problem(HttpStatus.BAD_REQUEST, "Request body is required");
         if (payload.getBytes(StandardCharsets.UTF_8).length > cfg.maxPayloadBytes())
-            return problem(HttpStatus.PAYLOAD_TOO_LARGE, "Payload exceeds " + cfg.maxPayloadBytes() + " bytes");
+            return problem(HttpStatus.CONTENT_TOO_LARGE, "Payload exceeds " + cfg.maxPayloadBytes() + " bytes");
         return null;
     }
 

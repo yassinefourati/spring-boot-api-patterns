@@ -1,7 +1,7 @@
 package com.reference.rabbitmq.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.rabbitmq.client.Channel;
 import com.reference.rabbitmq.application.ConsumerSupport;
 import org.slf4j.Logger;
@@ -108,7 +108,7 @@ public class Listeners {
     private <T> T parse(String body, Class<T> type) {
         try {
             return json.readValue(body, type);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new PermanentFailure("Body is not a valid " + type.getSimpleName() + ": " + e.getOriginalMessage());
         }
     }

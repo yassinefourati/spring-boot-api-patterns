@@ -38,12 +38,18 @@ spring:
     multipart:
       max-file-size: 50MB
       max-request-size: 55MB
+  jackson:
+    mapper:
+      sort-properties-alphabetically: false   # keep fields in the order they are declared
+    deserialization:
+      fail-on-null-for-primitives: false       # a missing number is reported by validation, per field
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
 
 server:
   port: ${SERVER_PORT:8081}
-  error:
-    include-message: never
-    include-stacktrace: never
   compression:
     enabled: true
 

@@ -33,7 +33,7 @@ public class DeliveryService {
 
     @Transactional(readOnly = true)
     public Page<Map<String, Object>> search(UUID endpointId, UUID eventId, WebhookDelivery.Status status, int page, int size) {
-        Specification<WebhookDelivery> spec = Specification.where(null);
+        Specification<WebhookDelivery> spec = Specification.unrestricted();
         if (endpointId != null) spec = spec.and((r, q, cb) -> cb.equal(r.get("endpointId"), endpointId));
         if (eventId != null) spec = spec.and((r, q, cb) -> cb.equal(r.get("eventId"), eventId));
         if (status != null) spec = spec.and((r, q, cb) -> cb.equal(r.get("status"), status));

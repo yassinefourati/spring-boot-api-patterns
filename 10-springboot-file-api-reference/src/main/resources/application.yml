@@ -19,11 +19,18 @@ spring:
       max-file-size: ${MAX_FILE_SIZE:100MB}
       max-request-size: ${MAX_REQUEST_SIZE:101MB}
       file-size-threshold: 1MB          # larger parts are buffered on disk, not in memory
+  jackson:
+    mapper:
+      sort-properties-alphabetically: false   # keep fields in the order they are declared
+    deserialization:
+      fail-on-null-for-primitives: false       # a missing number is reported by validation, per field
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+
 server:
   port: ${SERVER_PORT:8090}
-  error:
-    include-message: never
-    include-stacktrace: never
 
 management:
   endpoints:

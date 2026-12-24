@@ -2,7 +2,7 @@
 
 Direct, topic, fanout and headers exchanges, request/reply, publisher confirms, manual acks, delayed retries and a parking lot.
 
-Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.5, PostgreSQL + Flyway,
+Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 4.2, PostgreSQL + Flyway,
 JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontainers, Docker and Kubernetes.
 
 ## What it shows

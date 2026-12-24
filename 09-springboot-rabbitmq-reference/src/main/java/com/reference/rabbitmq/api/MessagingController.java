@@ -70,6 +70,6 @@ public class MessagingController {
 
     /** Confirmed but unroutable (no matching binding) → 422 so the caller knows nobody will process it. */
     static ResponseEntity<Publisher.Result> accepted(Publisher.Result result) {
-        return ResponseEntity.status(result.routed() ? HttpStatus.ACCEPTED : HttpStatus.UNPROCESSABLE_ENTITY).body(result);
+        return ResponseEntity.status(result.routed() ? HttpStatus.ACCEPTED : HttpStatus.UNPROCESSABLE_CONTENT).body(result);
     }
 }

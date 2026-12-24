@@ -31,13 +31,13 @@ public class Broadcaster {
     public void roomMessage(String room, MessageView message) { afterCommit(() -> template.convertAndSend("/topic/chat/" + room, message)); }
 
     public void roomPresence(String room, String username, boolean joined) {
-        template.convertAndSend("/topic/presence/" + room, event(joined ? "USER_JOINED" : "USER_LEFT",
+        template.convertAndSend("/topic/presence/" + room, (Object) event(joined ? "USER_JOINED" : "USER_LEFT",
             "username", username, "room", room));
         activity(joined ? "USER_JOINED" : "USER_LEFT", username + (joined ? " joined #" : " left #") + room);
     }
 
     public void globalPresence(String username, boolean online) {
-        template.convertAndSend("/topic/presence", event(online ? "ONLINE" : "OFFLINE", "username", username));
+        template.convertAndSend("/topic/presence", (Object) event(online ? "ONLINE" : "OFFLINE", "username", username));
         activity(online ? "USER_ONLINE" : "USER_OFFLINE", username + (online ? " came online" : " went offline"));
     }
 
@@ -65,7 +65,7 @@ public class Broadcaster {
 
     public void activity(String type, String text) {
         Map<String, Object> payload = event(type, "text", text);
-        afterCommit(() -> template.convertAndSend("/topic/activity", payload));
+        afterCommit(() -> template.convertAndSend("/topic/activity", (Object) payload));
     }
 
     /** Inside a transaction, publish only once the data is committed; outside one, publish immediately. */

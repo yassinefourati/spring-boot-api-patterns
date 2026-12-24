@@ -69,7 +69,7 @@ public class Publisher {
     private Result await(CorrelationData cd, String messageId, String exchange, String routingKey) {
         try {
             CorrelationData.Confirm confirm = cd.getFuture().get(confirmTimeout.toMillis(), TimeUnit.MILLISECONDS);
-            if (!confirm.isAck()) throw unavailable("Broker rejected the message: " + confirm.getReason());
+            if (!confirm.ack()) throw unavailable("Broker rejected the message: " + confirm.reason());
             return new Result(messageId, exchange, routingKey, cd.getReturned() == null);
         } catch (TimeoutException e) {
             throw unavailable("No publisher confirm from RabbitMQ within " + confirmTimeout.toSeconds() + "s");

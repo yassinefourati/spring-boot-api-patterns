@@ -42,7 +42,7 @@ public class AuditService {
 
     @Transactional(readOnly = true)
     public Page<Map<String, Object>> search(String actor, String action, Instant from, Instant to, int page, int size) {
-        Specification<AuditEvent> spec = Specification.where(null);
+        Specification<AuditEvent> spec = Specification.unrestricted();
         if (actor != null && !actor.isBlank()) spec = spec.and((r, q, cb) -> cb.equal(r.get("actor"), actor));
         if (action != null && !action.isBlank()) spec = spec.and((r, q, cb) -> cb.equal(r.get("eventType"), action));
         if (from != null) spec = spec.and((r, q, cb) -> cb.greaterThanOrEqualTo(r.get("createdAt"), from));

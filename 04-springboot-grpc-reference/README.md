@@ -2,7 +2,7 @@
 
 All four gRPC call types — unary, server streaming, client streaming and bidirectional — with JWT auth, status mapping, deadlines and a Java client.
 
-Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.5, PostgreSQL + Flyway,
+Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 4.2, PostgreSQL + Flyway,
 JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontainers, Docker and Kubernetes.
 
 ## What it shows

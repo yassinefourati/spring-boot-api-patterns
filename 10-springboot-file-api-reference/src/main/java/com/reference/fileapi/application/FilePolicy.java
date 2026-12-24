@@ -38,7 +38,7 @@ public class FilePolicy {
 
     public void requireSize(long size) {
         if (size <= 0) throw new IllegalArgumentException("File is empty");
-        if (size > maxSize) throw problem(HttpStatus.PAYLOAD_TOO_LARGE, "File exceeds the maximum size of " + maxSize + " bytes");
+        if (size > maxSize) throw problem(HttpStatus.CONTENT_TOO_LARGE, "File exceeds the maximum size of " + maxSize + " bytes");
     }
 
     public long maxSize() { return maxSize; }

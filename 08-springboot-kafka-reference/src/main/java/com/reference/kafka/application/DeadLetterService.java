@@ -1,6 +1,6 @@
 package com.reference.kafka.application;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.reference.kafka.domain.DeadLetterEvent;
 import com.reference.kafka.domain.DeadLetterEventRepository;
 import com.reference.kafka.messaging.EventCodec;
@@ -53,7 +53,7 @@ public class DeadLetterService {
         String exMessage = header(r, KafkaHeaders.DLT_EXCEPTION_MESSAGE);
         String value = r.value() == null ? "" : r.value();
         JsonNode tree = codec.tree(value);
-        String eventType = tree == null ? null : tree.path("eventType").asText(null);
+        String eventType = tree == null ? null : tree.path("eventType").asString(null);
         repository.save(new DeadLetterEvent(original, r.topic(), r.partition(), r.offset(), r.key(), value,
             eventType, exClass, exMessage));
         meters.counter("kafka.dlt.received", "topic", original).increment();

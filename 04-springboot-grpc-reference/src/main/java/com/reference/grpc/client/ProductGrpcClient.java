@@ -2,10 +2,11 @@ package com.reference.grpc.client;
 
 import com.reference.grpc.generated.*;
 import io.grpc.CallCredentials;
+import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
-import net.devh.boot.grpc.client.inject.GrpcClient;
+import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -17,18 +18,21 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Typed Java client for ProductService, showing how to call each RPC type with a bearer token
- * and a deadline. The channel is configured under grpc.client.product.* (address, negotiation type).
+ * and a deadline. The channel is configured under spring.grpc.client.channel.product.* (target, TLS).
  */
 @Component
 public class ProductGrpcClient {
 
     private static final long DEADLINE_SECONDS = 10;
 
-    @GrpcClient("product")
-    private ProductServiceGrpc.ProductServiceBlockingStub blocking;
+    private final ProductServiceGrpc.ProductServiceBlockingStub blocking;
+    private final ProductServiceGrpc.ProductServiceStub async;
 
-    @GrpcClient("product")
-    private ProductServiceGrpc.ProductServiceStub async;
+    public ProductGrpcClient(GrpcChannelFactory channels) {
+        ManagedChannel channel = channels.createChannel("product");   // closed by the factory on shutdown
+        this.blocking = ProductServiceGrpc.newBlockingStub(channel);
+        this.async = ProductServiceGrpc.newStub(channel);
+    }
 
     public Product get(String token, String id) {
         return blocking.withCallCredentials(bearer(token)).withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS)
