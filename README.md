@@ -1,6 +1,6 @@
 # Spring Boot API Reference Collection
 
-Ten standalone Spring Boot 3.3 / Java 21 projects, one per API style or messaging technology. Each one is a
+Ten standalone Spring Boot 3.5 / Java 21 projects, one per API style or messaging technology. Each one is a
 complete, deployable service with its own database, security, tests, Docker image, Kubernetes manifests and
 documentation, so you can copy the one you need.
 
@@ -30,7 +30,7 @@ a `README.md` (features, quick start, API summary) and `docs/`
 
 | Area | Choice |
 |---|---|
-| Runtime | Java 21, Spring Boot 3.3, Maven; each project builds on its own (`spring-boot-starter-parent`), the root `pom.xml` only aggregates |
+| Runtime | Java 21, Spring Boot 3.5, Maven; each project builds on its own (`spring-boot-starter-parent`), the root `pom.xml` only aggregates |
 | Data | PostgreSQL 16, Flyway migrations, Hibernate in `validate` mode |
 | Security | JWT bearer tokens (HS256, 15 min), role checks, Bucket4j rate limiting, security headers, Problem Details for 401/403 |
 | Errors | RFC 9457 Problem Details everywhere (or the protocol's native format: GraphQL errors, SOAP faults, gRPC status) |

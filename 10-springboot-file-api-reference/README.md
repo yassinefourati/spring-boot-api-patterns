@@ -2,7 +2,7 @@
 
 Secure uploads and downloads on RustFS, S3, Azure Blob or local disk: type detection, virus scanning, versioning, thumbnails, ranges and presigned URLs.
 
-Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.3, PostgreSQL + Flyway,
+Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.5, PostgreSQL + Flyway,
 JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontainers, Docker and Kubernetes.
 
 ## What it shows

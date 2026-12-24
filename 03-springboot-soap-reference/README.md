@@ -2,7 +2,7 @@
 
 Contract-first Spring Web Services: three XSD contracts, generated WSDLs, JAXB classes, schema validation and SOAP faults.
 
-Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.3, PostgreSQL + Flyway,
+Part of the [Spring API reference collection](../README.md) — Java 21, Spring Boot 3.5, PostgreSQL + Flyway,
 JWT security, Problem Details errors, OpenAPI, Micrometer/Prometheus, Testcontainers, Docker and Kubernetes.
 
 ## What it shows

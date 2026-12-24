@@ -34,7 +34,7 @@ public class Listeners {
 
     // ── Direct: orders (with delayed retries) ────────────────────────────
 
-    @RabbitListener(id = "orders", queues = ORDERS_QUEUE)
+    @RabbitListener(id = "orders", queues = ORDERS_QUEUE, messageConverter = "rawConverter")
     public void orders(Message message, Channel channel) throws IOException {
         support.consume(ORDERS_QUEUE, true, message, channel, body -> {
             Messages.OrderPlaced o = parse(body, Messages.OrderPlaced.class);
@@ -48,17 +48,17 @@ public class Listeners {
 
     // ── Topic: notifications ─────────────────────────────────────────────
 
-    @RabbitListener(id = "email", queues = EMAIL_QUEUE)
+    @RabbitListener(id = "email", queues = EMAIL_QUEUE, messageConverter = "rawConverter")
     public void email(Message message, Channel channel) throws IOException {
         support.consume(EMAIL_QUEUE, false, message, channel, body -> deliver("email", parse(body, Messages.Notification.class)));
     }
 
-    @RabbitListener(id = "sms", queues = SMS_QUEUE)
+    @RabbitListener(id = "sms", queues = SMS_QUEUE, messageConverter = "rawConverter")
     public void sms(Message message, Channel channel) throws IOException {
         support.consume(SMS_QUEUE, false, message, channel, body -> deliver("sms", parse(body, Messages.Notification.class)));
     }
 
-    @RabbitListener(id = "critical", queues = CRITICAL_QUEUE)
+    @RabbitListener(id = "critical", queues = CRITICAL_QUEUE, messageConverter = "rawConverter")
     public void critical(Message message, Channel channel) throws IOException {
         support.consume(CRITICAL_QUEUE, false, message, channel, body -> {
             Messages.Notification n = parse(body, Messages.Notification.class);
@@ -73,19 +73,19 @@ public class Listeners {
 
     // ── Fanout: broadcast ────────────────────────────────────────────────
 
-    @RabbitListener(id = "cache", queues = CACHE_QUEUE)
+    @RabbitListener(id = "cache", queues = CACHE_QUEUE, messageConverter = "rawConverter")
     public void cache(Message message, Channel channel) throws IOException {
         support.consume(CACHE_QUEUE, false, message, channel, body ->
             log.info("cache service got broadcast {}", parse(body, Messages.Broadcast.class).type()));
     }
 
-    @RabbitListener(id = "search", queues = SEARCH_QUEUE)
+    @RabbitListener(id = "search", queues = SEARCH_QUEUE, messageConverter = "rawConverter")
     public void search(Message message, Channel channel) throws IOException {
         support.consume(SEARCH_QUEUE, false, message, channel, body ->
             log.info("search service got broadcast {}", parse(body, Messages.Broadcast.class).type()));
     }
 
-    @RabbitListener(id = "instance", queues = "#{instanceBroadcastQueue.name}")
+    @RabbitListener(id = "instance", queues = "#{instanceBroadcastQueue.name}", messageConverter = "rawConverter")
     public void instance(Message message, Channel channel) throws IOException {
         support.consume("broadcast.instance", false, message, channel, body ->
             log.info("this instance evicts local caches for {}", parse(body, Messages.Broadcast.class).type()));
@@ -93,13 +93,13 @@ public class Listeners {
 
     // ── Headers: reports ─────────────────────────────────────────────────
 
-    @RabbitListener(id = "urgentPdf", queues = URGENT_PDF_QUEUE)
+    @RabbitListener(id = "urgentPdf", queues = URGENT_PDF_QUEUE, messageConverter = "rawConverter")
     public void urgentPdf(Message message, Channel channel) throws IOException {
         support.consume(URGENT_PDF_QUEUE, false, message, channel, body ->
             log.info("rendering urgent PDF '{}'", parse(body, Messages.ReportRequest.class).title()));
     }
 
-    @RabbitListener(id = "finance", queues = FINANCE_QUEUE)
+    @RabbitListener(id = "finance", queues = FINANCE_QUEUE, messageConverter = "rawConverter")
     public void finance(Message message, Channel channel) throws IOException {
         support.consume(FINANCE_QUEUE, false, message, channel, body ->
             log.info("finance report '{}'", parse(body, Messages.ReportRequest.class).title()));

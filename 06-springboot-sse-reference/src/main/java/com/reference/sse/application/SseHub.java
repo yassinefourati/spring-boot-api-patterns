@@ -1,9 +1,10 @@
 package com.reference.sse.application;
 
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -151,7 +152,11 @@ public class SseHub {
         });
     }
 
-    @PreDestroy
+    /**
+     * Runs before the web server stops. Graceful shutdown waits for open requests, and a stream never ends
+     * by itself, so without this every restart would take the full 30s timeout. Browsers reconnect on their own.
+     */
+    @EventListener(ContextClosedEvent.class)
     public void shutdown() {
         subscribers.values().forEach(s -> s.emitter().complete());
         subscribers.clear();

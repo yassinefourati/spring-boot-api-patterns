@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.reference.rabbitmq.messaging.Topology;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConversionException;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import java.time.Duration;
 import java.util.Map;
@@ -23,8 +25,27 @@ import static com.reference.rabbitmq.messaging.Topology.*;
 public class RabbitConfig {
 
     @Bean
+    @Primary
     MessageConverter jsonConverter(ObjectMapper mapper) {
         return new Jackson2JsonMessageConverter(mapper);
+    }
+
+    /**
+     * For listeners that parse the body themselves. Spring converts the body BEFORE calling a listener, so with the
+     * JSON converter a malformed message would be rejected without reaching ConsumerSupport: an order would then
+     * circle through the retry queue forever instead of being parked.
+     */
+    @Bean
+    MessageConverter rawConverter() {
+        return new MessageConverter() {
+            @Override
+            public Message toMessage(Object object, MessageProperties properties) {
+                throw new MessageConversionException("rawConverter is for receiving only");
+            }
+
+            @Override
+            public Object fromMessage(Message message) { return message.getBody(); }
+        };
     }
 
     private static Queue durable(String name) {

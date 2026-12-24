@@ -113,6 +113,15 @@ class RabbitFlowIntegrationTest {
     }
 
     @Test
+    void malformed_json_is_parked_without_retries() throws Exception {
+        String id = UUID.randomUUID().toString();
+        template.send("orders.direct", "order.created", org.springframework.amqp.core.MessageBuilder.withBody("{not json".getBytes())
+            .setContentType(MessageProperties.CONTENT_TYPE_JSON).setMessageId(id).build());
+        await(() -> page("/api/rabbitmq/parking?size=100").stream().anyMatch(p -> id.equals(p.get("messageId"))));
+        assertThat(log("orders.q", id)).noneMatch(e -> "RETRYING".equals(e.get("status")));
+    }
+
+    @Test
     void same_message_id_is_processed_once() throws Exception {
         String id = UUID.randomUUID().toString();
         String body = "{\"orderId\":\"" + UUID.randomUUID() + "\",\"customerId\":\"c-dup\",\"amountCents\":10,\"currency\":\"EUR\"}";

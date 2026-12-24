@@ -19,7 +19,7 @@ public class ParkingLotListener {
 
     public ParkingLotListener(ParkingLotService service) { this.service = service; }
 
-    @RabbitListener(id = "parking", queues = Topology.PARKING_QUEUE)
+    @RabbitListener(id = "parking", queues = Topology.PARKING_QUEUE, messageConverter = "rawConverter")
     public void onParked(Message message, Channel channel) throws IOException, InterruptedException {
         long tag = message.getMessageProperties().getDeliveryTag();
         try {

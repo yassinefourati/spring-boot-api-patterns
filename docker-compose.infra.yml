@@ -75,6 +75,7 @@ services:
       - "2181:2181"
     volumes:
       - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log   # holds the cluster id; Kafka refuses to start if it is lost
     restart: unless-stopped
 
   # ── Kafka (project 08) ──────────────────────────────────────────────────
@@ -171,6 +172,7 @@ volumes:
   postgres-data:
   redis-data:
   zookeeper-data:
+  zookeeper-log:
   kafka-data:
   rabbitmq-data:
   rustfs-data:
