@@ -12,10 +12,16 @@ updates:
   - package-ecosystem: docker
     directories: ["/*-reference"]
     schedule: {interval: weekly}
+    groups:
+      docker-images:
+        patterns: ["*"]
     ignore:
       # Java 21 is chosen in pom.xml too; change both together
-      - dependency-name: "*"
+      - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
+      # Its tag also names a Java version (3.9-eclipse-temurin-21), which the rule above cannot see.
+      # The 3.9 tag already receives new 3.9.x releases.
+      - dependency-name: "maven"
 
   - package-ecosystem: github-actions
     directory: "/"
