@@ -25,8 +25,8 @@
 
     <properties>
         <java.version>21</java.version>
-        <jjwt.version>0.12.5</jjwt.version>
-        <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <jjwt.version>0.13.0</jjwt.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
         <springdoc.version>3.3.1</springdoc.version>
         <bucket4j.version>8.10.1</bucket4j.version>
     </properties>
@@ -129,7 +129,7 @@
         <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>
-            <version>2.16.1</version>
+            <version>2.22.0</version>
         </dependency>
         <dependency>
             <groupId>org.apache.tika</groupId>
