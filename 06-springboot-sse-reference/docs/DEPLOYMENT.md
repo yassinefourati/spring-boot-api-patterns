@@ -78,7 +78,7 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OTLP_TRACING_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
 | `app.sse.max-streams-per-user` | `6` | 429 beyond |
 | `app.sse.replay-buffer-size` | `200` | Events kept per channel for `Last-Event-ID` |
 | `app.sse.heartbeat-interval-ms` | `15000` | Keep-alive comment interval |

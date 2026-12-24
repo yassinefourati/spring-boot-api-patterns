@@ -39,7 +39,7 @@ at your identity provider's signing key or JWKS, or reuse project 01's database-
 
 ## Production checklist
 
-- [ ] Set `JWT_SECRET` (≥ 32 random bytes) from a secret store; rotate by deploying a new key.
+- [ ] Set `JWT_SECRET` (≥ 32 random bytes) from a secret store — with the `prod` profile the application does not start with the public default; rotate by deploying a new key.
 - [ ] Replace the demo users with your identity provider.
 - [ ] Serve only over HTTPS (TLS at the ingress/load balancer).
 - [ ] Set `TRUST_FORWARDED_HEADER=true` only when a trusted proxy sets `X-Forwarded-For`.

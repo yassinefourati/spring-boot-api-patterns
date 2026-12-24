@@ -6,6 +6,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +27,9 @@ public class JwtUtil {
     private static final String ACCESS     = "access";
     private static final String REFRESH    = "refresh";
 
+    /** The default in application.yml. It is public, so anyone could sign a valid admin token with it. */
+    static final String PUBLIC_DEV_SECRET = "3cfa76ef14937c1c0ea519f8fc057a80fcd04a7420f8e8bcd0a7567c272e007b";
+
     private final SecretKey signingKey;
     private final long expirationMs;
     private final long refreshExpirationMs;
@@ -32,10 +37,19 @@ public class JwtUtil {
     public JwtUtil(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms}") long expirationMs,
-            @Value("${app.jwt.refresh-expiration-ms}") long refreshExpirationMs) {
+            @Value("${app.jwt.refresh-expiration-ms}") long refreshExpirationMs,
+            Environment environment) {
+        rejectPublicSecretInProduction(secret, environment);
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationMs = expirationMs;
         this.refreshExpirationMs = refreshExpirationMs;
+    }
+
+    private static void rejectPublicSecretInProduction(String secret, Environment environment) {
+        if (PUBLIC_DEV_SECRET.equals(secret) && environment.acceptsProfiles(Profiles.of("prod"))) {
+            throw new IllegalStateException("JWT_SECRET is not set: the default key is public and must not be used in production. "
+                + "Set JWT_SECRET to at least 32 random bytes, e.g. from: openssl rand -hex 32");
+        }
     }
 
     public String generateAccessToken(UserDetails userDetails, UUID userId, Map<String, Object> extraClaims) {

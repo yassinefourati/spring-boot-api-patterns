@@ -78,7 +78,7 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OTLP_TRACING_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
 | `WS_ALLOWED_ORIGINS` | `http://localhost:*,http://127.0.0.1:*` | Allowed browser origins for `/ws` |
 | `app.websocket.max-message-bytes` | `16384` | Largest STOMP frame accepted |
 | `app.websocket.messages-per-10-seconds` | `20` | Per-user send rate |

@@ -78,7 +78,7 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OTLP_TRACING_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
 | `FILE_STORAGE_PROVIDER` | `minio` | `minio` (any S3-compatible server, e.g. RustFS), `s3`, `azure`, `local` |
 | `S3_ENDPOINT` / `S3_PUBLIC_ENDPOINT` | `http://localhost:9000` / — | API endpoint, and the host clients use in presigned URLs |
 | `S3_BUCKET` / `S3_REGION` | `file-api-uploads` / `us-east-1` | Bucket |

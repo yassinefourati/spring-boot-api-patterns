@@ -78,6 +78,6 @@ With `make monitoring-up` the root Prometheus/Grafana stack scrapes this service
 | `ADMIN_PASSWORD` / `ALICE_PASSWORD` / `BOB_PASSWORD` | see README | Demo accounts |
 | `TRACING_SAMPLE_RATE` | `1.0` | Share of requests traced |
 | `MANAGEMENT_OTLP_TRACING_ENDPOINT` | — | OTLP/HTTP endpoint to export spans (e.g. Jaeger) |
-| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON |
+| `SPRING_PROFILES_ACTIVE` | — | `prod` switches logs to JSON and refuses to start with the default `JWT_SECRET` |
 | `spring.graphql.graphiql.enabled` | `true` | GraphiQL UI |
 | `spring.graphql.schema.introspection.enabled` | `true` | Disable on public APIs |
