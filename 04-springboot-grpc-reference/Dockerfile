@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests \
  && cp target/*.jar /src/app.jar \
- && java -Djarmode=layertools -jar /src/app.jar extract --destination /src/layers
+ && java -Djarmode=tools -jar /src/app.jar extract --layers --launcher --destination /src/layers
 
 # ── Run ──────────────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine
