@@ -1,0 +1,22 @@
+# Weekly update pull requests; tests.yml checks each one.
+# Minor and patch updates come together in one pull request, major versions separately.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directories: ["/*-reference"]
+    schedule: {interval: weekly}
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: ["/*-reference"]
+    schedule: {interval: weekly}
+    ignore:
+      # Java 21 is chosen in pom.xml too; change both together
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: {interval: weekly}
